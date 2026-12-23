@@ -1,0 +1,47 @@
+/* Type and spacing are working choices, not final. */
+:root {
+  --paper: #fff;
+  --ink: #0b0d10;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+.night { --paper: #16191d; --ink: #e8ecf0; }
+
+*, ::before, ::after { box-sizing: border-box; margin: 0; }
+/* The plain gradient is what shows if the scene can't be drawn */
+html { background: linear-gradient(#fff 28%, #a9c4e2 60%, #1d6f85 78%, #0c3346) fixed; color: var(--ink); }
+.night { background: linear-gradient(#0c1118, #1b2c42 65%, #0a1c28) fixed; }
+.closed { background: #000; }
+body { font: 400 1.125rem/1.5 var(--serif); }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+main { position: relative; min-height: 100vh; min-height: 100svh; transition: opacity 0.6s; }
+/* Read out, not shown: the scene has only one thing on it */
+h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Entrance */
+#entrance { display: none; }
+.closed { overflow: hidden; }
+.closed main { opacity: 0; }
+.closed #entrance { display: block; position: fixed; inset: 0; z-index: 1; cursor: pointer; }
+/*
+  The box has no bottom edge of its own: it stands on the line drawn in shaders.ts.
+  --horizon is set in main.ts. The padding around it makes it easy to press.
+*/
+#enter {
+  position: absolute; left: 50%; bottom: calc(100% - var(--horizon, 72%)); translate: -50% 0;
+  padding: 1.25rem 1.25rem 0; border: 0; background: none; color: rgb(224 236 250 / 0.82);
+  font: 400 0.8125rem/1 ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#enter span {
+  display: block; padding: 0.6rem 0.95rem 0.65rem; border: 1px solid rgb(204 226 250 / 0.42); border-bottom: 0;
+  transform-origin: bottom; transition: border-color 0.25s, color 0.25s;
+}
+#enter:hover span, #enter:focus-visible span { border-color: rgb(204 226 250 / 0.85); color: #fff; }
+#enter:focus-visible { outline: 1px solid rgb(255 255 255 / 0.6); outline-offset: 2px; }
+/* Pressed: it folds down into the line */
+.flying #entrance { pointer-events: none; }
+.flying #enter { outline: none; }
+.flying #enter span { animation: fold 0.32s cubic-bezier(0.5, 0, 0.75, 0.4) forwards; }
+@keyframes fold { 35% { color: transparent; } to { color: transparent; border-color: rgb(204 226 250 / 0.5); transform: scaleY(0); opacity: 0; } }

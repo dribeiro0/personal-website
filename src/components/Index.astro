@@ -1,0 +1,100 @@
+---
+// The whole interface: one button in the sky, and the panel it opens into.
+// Section names are provisional.
+const sections = ['About', 'Projects', 'Writing', 'Contact'];
+const id = (name: string) => name.toLowerCase();
+---
+<button id="index" type="button" aria-haspopup="dialog">Index</button>
+
+<dialog id="panel" aria-label="Index">
+  <header>
+    <p class="who">David Ribeiro</p>
+    <button class="back" type="button" data-to="index" hidden>Back</button>
+    <button class="appearance" type="button">Night</button>
+    <button class="close" type="button">Close</button>
+  </header>
+
+  <nav data-view="index" aria-label="Sections">
+    {sections.map((name) => <button type="button" data-to={id(name)}>{name}</button>)}
+  </nav>
+
+  {sections.map((name) => (
+    <section data-view={id(name)} aria-labelledby={`title-${id(name)}`} hidden>
+      <h2 id={`title-${id(name)}`} tabindex="-1">{name}</h2>
+      {name === 'Contact' && (
+        <p><a href="mailto:ribeiro8@bu.edu">ribeiro8@bu.edu</a><br /><a href="https://github.com/dribeiro0">github.com/dribeiro0</a></p>
+      )}
+    </section>
+  ))}
+</dialog>
+
+<script>
+  import '../scripts/panel';
+</script>
+
+<style>
+  button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+
+  #index {
+    position: absolute; left: 50%; top: 13vh; translate: -50% -50%;
+    padding: 0.8rem 1.9rem 0.85rem; border: 1px solid var(--ink); color: var(--ink);
+    font-size: 1.125rem; line-height: 1; transition: background-color 0.2s, color 0.2s;
+  }
+  #index:hover { background: var(--ink); color: var(--paper); }
+  /* The panel has taken its place */
+  #index.open { visibility: hidden; }
+
+  /* Wide and cinematic, never edge to edge */
+  #panel {
+    width: 88vw; height: 76vh; height: 76svh; max-width: none; max-height: none; margin: auto; padding: 0;
+    border: 1px solid var(--ink); background: var(--paper); color: var(--ink); overflow: hidden;
+  }
+  #panel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  #panel::backdrop { background: none; }
+  #panel > * { transition: opacity 0.16s; }
+  #panel.moving > * { opacity: 0; transition-duration: 0.08s; }
+  /* At rest each part carries its own white, so an area can open onto the sea */
+  #panel.settled { background: none; }
+  header, section, nav button { background: var(--paper); }
+
+  header { display: flex; align-items: stretch; border-bottom: 1px solid var(--ink); font-size: 1rem; line-height: 1; }
+  .who { margin-right: auto; padding: 1.15rem 1.5rem; }
+  .back { margin-right: auto; border-right: 1px solid var(--ink); }
+  header button { padding: 1.15rem 1.5rem; transition: background-color 0.2s, color 0.2s; }
+  .appearance, .close { border-left: 1px solid var(--ink); }
+  header button:hover { background: var(--ink); color: var(--paper); }
+
+  nav { --lift: 0 0 1.25rem rgb(3 28 42 / 0.75), 0 0 0.3rem rgb(3 28 42 / 0.4); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  nav button {
+    display: flex; align-items: flex-end; padding: 1.75rem 1.5rem; text-align: left;
+    font-size: clamp(2rem, 3.5vw, 4.25rem); line-height: 1; letter-spacing: -0.02em;
+    transition: background-color 0.3s, color 0.3s;
+  }
+  nav button + button { border-left: 1px solid var(--ink); }
+
+  section { overflow: auto; padding: clamp(1.75rem, 3.5vw, 4rem) clamp(1.5rem, 3.5vw, 4rem); }
+  h2 { font-weight: 400; font-size: clamp(2.75rem, 6.5vw, 7rem); line-height: 1; letter-spacing: -0.03em; }
+  h2:focus { outline: none; }
+  section p { margin-top: 2.5rem; font-size: 1.25rem; line-height: 1.7; }
+
+  [hidden] { display: none !important; }
+  #panel :focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
+  #panel h2:focus-visible { outline: none; }
+
+  /* An area under the pointer turns into a window onto the water behind it */
+  @media (min-width: 761px) {
+    nav button:focus-visible { background: none; color: #fff; outline-color: #fff; text-shadow: var(--lift); }
+  }
+  @media (min-width: 761px) and (hover: hover) {
+    nav button:hover { background: none; color: #fff; text-shadow: var(--lift); }
+  }
+
+  @media (max-width: 760px) {
+    #panel { width: 91vw; height: 78vh; height: 78svh; }
+    header button, .who { padding: 1rem 1.1rem; }
+    nav { grid-template-columns: none; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+    nav button { padding: 1rem 1.1rem; font-size: clamp(2rem, 9.5vw, 3rem); }
+    nav button + button { border-left: 0; border-top: 1px solid var(--ink); }
+    nav button:active { background: var(--ink); color: var(--paper); }
+  }
+</style>

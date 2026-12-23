@@ -1,0 +1,33 @@
+---
+import '../styles/global.css';
+import Entrance from '../components/Entrance.astro';
+import Index from '../components/Index.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#000000" />
+    <title>David Ribeiro</title>
+    <script is:inline>
+      // Runs before first paint. Without JavaScript the page simply shows.
+      (() => {
+        let seen = false;
+        try { seen = sessionStorage.getItem('entered') === '1'; } catch {}
+        try { if (localStorage.getItem('appearance') === 'night') document.documentElement.classList.add('night'); } catch {}
+        const replay = new URLSearchParams(location.search).has('replay');
+        if (replay || (!seen && !location.hash)) document.documentElement.classList.add('closed');
+      })();
+    </script>
+  </head>
+  <body>
+    <Entrance />
+    <main id="page">
+      <h1>David Ribeiro</h1>
+      <Index />
+      <noscript><p><a href="mailto:ribeiro8@bu.edu">Email</a> <a href="https://github.com/dribeiro0">GitHub</a></p></noscript>
+    </main>
+  </body>
+</html>

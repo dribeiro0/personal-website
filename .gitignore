@@ -1,0 +1,21 @@
+# Dependencies and generated files
+node_modules/
+dist/
+.astro/
+*.log
+.cache/
+.DS_Store
+Thumbs.db
+
+# Credentials and local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Inspiration images, which belong to others: local only, never uploaded
+references/*
+!references/README.md
+
+# Design checkpoints: local only
+.snapshots/
