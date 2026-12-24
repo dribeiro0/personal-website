@@ -98,12 +98,20 @@ enter.addEventListener('pointerenter', notice(true));
 enter.addEventListener('pointerleave', notice(false));
 enter.addEventListener('focus', notice(true));
 enter.addEventListener('blur', notice(false));
+// The press that runs the entrance must not also press Index, which takes focus meanwhile
+let held = false;
 addEventListener('keydown', (event) => {
+  if (held && event.repeat) event.preventDefault();
   if (!closed()) return;
   if (event.key === 'Escape') settle();
   // It reads like a command, so the Enter key runs it
-  if (event.key === 'Enter') release();
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    held = true;
+    release();
+  }
 });
+addEventListener('keyup', () => { held = false; });
 addEventListener('resize', () => { place(); view?.resize(); redraw(); });
 document.addEventListener('visibilitychange', () => { last = performance.now(); request(); });
 still.addEventListener('change', redraw);

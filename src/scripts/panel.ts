@@ -57,6 +57,7 @@ const open = async () => {
     await motion.finished;
     motion.cancel();
   }
+  if (!panel.open) return;
   panel.classList.remove('moving');
   panel.querySelector<HTMLElement>('nav button')?.focus({ preventScroll: true });
   moving = false;
@@ -75,11 +76,14 @@ const close = async () => {
   }
   panel.close();
   motion?.cancel();
-  panel.classList.remove('moving');
+};
+// However it was closed, by close() or by the browser itself, Index comes back
+panel.addEventListener('close', () => {
+  panel.classList.remove('moving', 'settled');
   index.classList.remove('open');
   index.focus({ preventScroll: true });
   moving = false;
-};
+});
 
 /** Day or night, for the panel and the scene behind it. */
 const label = () => { appearance.textContent = root.classList.contains('night') ? 'Day' : 'Night'; };
@@ -97,12 +101,19 @@ for (const button of panel.querySelectorAll<HTMLElement>('[data-to]')) {
   button.addEventListener('click', () => show(button.dataset.to!));
 }
 // Escape steps back one level: from a section to the index, then out
-panel.addEventListener('cancel', (event) => {
-  event.preventDefault();
+const stepBack = () => {
   if (moving) return;
   if (back.hidden) close();
   else show('index');
+};
+// Taken from the key itself, because browsers don't let a second Escape in a row be cancelled
+addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !panel.open) return;
+  event.preventDefault();
+  if (!event.repeat) stepBack();
 });
+// Other ways of asking to close, such as the back gesture on Android
+panel.addEventListener('cancel', (event) => { event.preventDefault(); stepBack(); });
 // Pressing the scenery around the panel closes it
 panel.addEventListener('click', (event) => {
   if (event.target !== panel) return;
