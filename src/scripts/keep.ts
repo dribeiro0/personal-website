@@ -4,9 +4,12 @@ const scrollers = [...document.querySelectorAll<HTMLElement>('#panel, #panel .st
 type Places = { path?: string; scrolls: Record<string, number>; row?: number };
 
 let kept: Places = { scrolls: {} };
-try { kept = JSON.parse(sessionStorage.getItem(KEY) ?? '') as Places; sessionStorage.removeItem(KEY); } catch {}
-// Another address typed into the same tab is not a reload
-if (kept.path !== location.pathname) kept = { scrolls: {} };
+try {
+  const found = JSON.parse(sessionStorage.getItem(KEY) ?? '') as Partial<Places> | null;
+  sessionStorage.removeItem(KEY);
+  // Another address typed into the same tab is not a reload. Anything of another shape is not ours
+  if (found?.path === location.pathname && found.scrolls && typeof found.scrolls === 'object') kept = { path: found.path, scrolls: found.scrolls, row: typeof found.row === 'number' ? found.row : undefined };
+} catch {}
 /** The gallery's place, for work.ts to put in and take out. */
 export const row = { at: kept.row, now: () => 0 };
 

@@ -8,25 +8,13 @@ import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 pdf.GlobalWorkerOptions.workerSrc = worker;
 
-/** Fonts every PDF may take for granted, and image decoders. Each is fetched only if a document needs it. */
-const files: Record<string, string> = {
-  ...import.meta.glob<string>('/node_modules/pdfjs-dist/standard_fonts/*.{ttf,pfb}', { query: '?url', import: 'default', eager: true }),
-  ...import.meta.glob<string>('/node_modules/pdfjs-dist/wasm/{jbig2,openjpeg,qcms_bg}.wasm', { query: '?url', import: 'default', eager: true }),
-};
-class Files {
-  async fetch({ filename }: { filename: string }) {
-    const url = Object.entries(files).find(([path]) => path.endsWith(`/${filename}`))?.[1];
-    const answer = url && await fetch(url);
-    if (!answer || !answer.ok) throw new Error(`No such file: ${filename}`);
-    return new Uint8Array(await answer.arrayBuffer());
-  }
-}
-
 /** Never larger than this many pixels for one page. Phones refuse more. */
 const MOST = 12e6;
 
 export const show = async (bytes: ArrayBuffer, view: HTMLElement, into: HTMLElement, onShape: (ratio: number) => void): Promise<void> => {
-  const file = await pdf.getDocument({ data: bytes, useSystemFonts: false, standardFontDataUrl: '/', wasmUrl: '/', useWorkerFetch: false, BinaryDataFactory: Files }).promise;
+  // The résumé brings its own fonts. A document that does not is shown in those of the visitor's system. JPEG 2000 and JBIG2
+  // pictures would need decoders that are not shipped
+  const file = await pdf.getDocument({ data: bytes, useSystemFonts: true, useWorkerFetch: false, useWasm: false }).promise;
   const sheets = await Promise.all(Array.from({ length: file.numPages }, async (_, n) => {
     const page = await file.getPage(n + 1);
     const size = page.getViewport({ scale: 1 });

@@ -603,6 +603,22 @@ test.describe('the categories of Work', () => {
   });
 });
 
+test.describe('what was kept in the browser is not trusted', () => {
+  for (const kept of ['null', '[]', '{"path":"/work"}', '{"path":"/work","scrolls":7}', 'not JSON']) test(`places: ${kept}`, async ({ page }) => {
+    await page.addInitScript((value) => sessionStorage.setItem('places', value), kept);
+    await page.goto('/work');
+    await at(page, '/work', 'work');
+    await nav(page, 'about').click();
+    await at(page, '/about', 'about');
+  });
+  test('the way up from the Journal leads only to places of this site', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('surface', '/evil.example'));
+    await page.goto('/journal');
+    await at(page, '/journal', 'journal');
+    await expect(rise(page)).toHaveAttribute('href', '/about');
+  });
+});
+
 test.describe('what the public site contains', () => {
   const files = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap((one) => (one.isDirectory() ? files(join(folder, one.name)) : [join(folder, one.name)]));
   test('nothing of the Journal but its announcement', () => {
@@ -632,6 +648,13 @@ test.describe('what the public site contains', () => {
         if (!attributes.includes('src=')) expect(allowed, `${name} has a script with another hash`).toContain(`'sha256-${createHash('sha256').update(body).digest('base64')}'`);
       }
     }
+  });
+  test('nothing is shipped that licenses.txt does not name', () => {
+    const names = files('dist').map((name) => name.replace(/\\/g, '/')), notices = readFileSync('public/licenses.txt', 'utf8');
+    // The fallback fonts and picture decoders of PDF.js come under other licenses, and the approved résumé needs neither
+    expect(names.filter((name) => /\.(ttf|otf|pfb|wasm)$/.test(name))).toEqual([]);
+    for (const font of new Set(names.flatMap((name) => name.match(/_astro\/([a-z-]+?)-(?:latin|cyrillic|greek|vietnamese)/)?.[1] ?? []))) expect(notices.toLowerCase(), font).toContain(font.replace(/-/g, ' '));
+    for (const name of ['PDF.js', 'core-js']) expect(notices).toContain(name);
   });
   test('the only résumé is the one David approved', () => {
     const documents = execFileSync('git', ['ls-files', '*.pdf', '*.doc', '*.docx'], { encoding: 'utf8' }).trim().split('\n').sort();

@@ -26,7 +26,6 @@ let phase: 'closed' | 'opening' | 'open' | 'closing' = 'closed';
 let view = '', laid = '';
 /** The last view above the water. */
 let surface = 'about';
-try { surface = sessionStorage.getItem('surface') ?? surface; } catch {}
 export const current = () => view;
 /** Whether the résumé lies over the panel. The panel waits as it is, and takes no keys. */
 export const covered = () => resume.matches(':modal');
@@ -37,6 +36,8 @@ const kindOf = (name: string) => (inEntry(name) ? 'entry' : name.startsWith('jou
 const viewOf = (name: string) => views.find((element) => element.dataset.view === (kindOf(name) === 'reading' ? 'reading' : name));
 /** An address may name something that is not here, or not public. Its section is. */
 const known = (name: string) => [name, name.split('-')[0]].find((one) => panel.querySelector(`[data-at="${one}"]`));
+// What was kept becomes a link, so only a place that is here counts
+try { const kept = sessionStorage.getItem('surface'); if (kept && !inJournal(kept) && views.some((element) => element.dataset.view === kept)) surface = kept; } catch {}
 
 /** Told just before one view gives way to another, and once a view is there to be brought in. */
 let swap = (_from: string, _to: string) => {};
