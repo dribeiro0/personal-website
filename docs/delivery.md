@@ -1,7 +1,7 @@
 # Delivery
 
-**Status: built and tried on a computer. Nothing is deployed.** There is a Cloudflare account, and nothing is
-connected to it yet: no secrets, no Worker. The domain, `d-ribeiro.com`, is registered. How to set it up and use it is in the
+**Status on 25 December 2026: the site is on staging, behind a sign-in.** Production holds one empty page, behind the same
+sign-in. The newsletter is not deployed. How to set it up and use it is in the
 [runbook](runbook.md). Why it is like this: [0004](decisions/0004-one-artifact-and-a-gate-by-hand.md). Checked against
 the official documentation on 25 December 2026.
 
@@ -158,12 +158,12 @@ A public repository also gives pull requests from forks no secrets and a read-on
 Neither token can create or delete a Worker, or change routes, DNS or Access. An Editor can still replace a
 Worker's code, and the newsletter's code can read its provider's key, so a stolen token is an [incident](runbook.md#a-key-has-leaked).
 
-## Not known until it runs in the account
+## Seen on the real host
 
-- That going back to an earlier version brings its files back too. The documentation says a version includes them. The
-  first rehearsal on staging will show it.
-- Whether Access changes `Cache-Control` on what it lets through. The check after the first release will say.
-- That one sign-in covers the page and the newsletter's address beside it, which are two Workers.
+- Going back to an earlier version brings its files back too. Rehearsed on staging on 25 December 2026, compared file by file. One
+  page needed ten seconds longer to arrive everywhere, which the check waits for.
+- Access leaves `Cache-Control` and all other headers as they are, for whoever it lets in.
+- Not seen yet: that one sign-in covers the page and the newsletter's address beside it, which are two Workers.
 
 ## Sources
 

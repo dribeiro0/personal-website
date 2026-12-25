@@ -6,16 +6,18 @@
   the Journal below the water. Every part has an address, and tests cover them.
 - **Brand and content**, `v0.3.0-brand`: type, the introduction, ten projects with checked facts, their covers, a public résumé.
 - **Content in checked files**, with one set of schemas and [one way to publish](docs/content.md).
-- **Hosting and releases as configuration:** [delivery](docs/delivery.md) and the [runbook](docs/runbook.md). Nothing is deployed.
+- **Hosting and releases as configuration:** [delivery](docs/delivery.md) and the [runbook](docs/runbook.md).
 - **Security:** a [threat model](docs/threat-model.md), and a disclosure audit before anything became public.
+- **A release candidate on staging**, behind a sign-in: headers checked on the real host, a rehearsed way back, three
+  independent audits.
 
-## Now: ready for release
+## Now: the launch
 
-- [ ] A newsletter, with confirmation by email
-- [ ] Real phones, Safari, Firefox and a screen reader
-- [ ] Remaining cost of drawing, above all on phones
-- [ ] A release behind a sign-in, headers checked on the real host, a rehearsed rollback
-- [ ] A last check of everything, then the launch
+- [ ] Real phones, Safari and a screen reader
+- [ ] A shorter wait in Firefox while the ocean is prepared
+- [ ] A decision about movement that begins by itself
+- [ ] The newsletter, built and closed until emails may go out
+- [ ] Protected branch and environments, then the launch switch
 
 A date does not replace a check.
 

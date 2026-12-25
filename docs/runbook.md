@@ -82,7 +82,7 @@ release that went wrong, as the one before. It switches, then checks what is ser
 
 ### Rehearse it
 
-Once on staging before launch. Release two different commits to staging, one after the other. Roll
+**Done on 25 December 2026.** Again after every change to the release tools. Release two different commits to staging, one after the other. Roll
 back to the first. The workflow compares every file with those of the first, so green means pages and files went back alike.
 
 ## Launch
