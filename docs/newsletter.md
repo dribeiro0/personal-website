@@ -237,6 +237,8 @@ further rights, and the notice offers everyone the same: seeing, correcting and 
 
 `/privacy` states facts about this site. Change it, and its date, together with what it describes:
 
+- Visits are counted by Cloudflare Web Analytics, which [does not collect personal data](https://developers.cloudflare.com/web-analytics/about/)
+  and [drops the IP address](https://developers.cloudflare.com/speed/observatory/rum-beacon/) at once
 - The site sets no cookies. It keeps settings in `localStorage` and `sessionStorage`
 - Turnstile loads when the form is used, and not before
 - beehiiv may record opened emails and pressed links. If that can be turned off, the sentence goes
