@@ -1,7 +1,8 @@
 /** The whole Journal, in the private preview build. Everything in it is a sample. */
 import { at, expect, nav, panel, rise, test } from './kit';
+import { previewPort } from './ports.mjs';
 
-test.use({ baseURL: 'http://localhost:4331', viewport: { width: 1200, height: 800 } });
+test.use({ baseURL: `http://localhost:${previewPort}`, viewport: { width: 1200, height: 800 } });
 
 test('the catalog comes first, and choosing a piece parts it into two', async ({ page }) => {
   await page.goto('/preview/work');

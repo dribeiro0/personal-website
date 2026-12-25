@@ -1,6 +1,6 @@
 /**
  * Makes the public résumé from tools/resume.html: node tools/resume.mjs. The result, public/resume.pdf,
- * stays out of Git until David has approved it. It also holds the page to his rules: one
+ * is published only as David approved it: a test knows that exact file. It also holds the page to his rules: one
  * page, at least two bullets for each item, all of them equally long and each with a number somewhere in
  * the item, and last lines that run past the middle.
  */

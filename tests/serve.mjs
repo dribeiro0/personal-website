@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { previewPort, publicPort } from './ports.mjs';
 
 const PREVIEW = '.cache/preview';
 execFileSync(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--outDir', PREVIEW], { env: { ...process.env, PREVIEW: 'journal' }, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -24,6 +25,6 @@ const serve = (folder, port) => createServer(async (request, answer) => {
   const send = async (name, status) => { const body = await readFile(join(folder, name)); answer.writeHead(status, { ...Object.assign({}, ...rules.filter((rule) => `/${path}`.replace(/\\/g, '/').startsWith(rule.path)).map((rule) => rule.headers)), 'content-type': types[extname(name)] ?? 'application/octet-stream' }).end(body); };
   try { await send(file, 200); } catch { try { await send('404.html', 404); } catch { answer.writeHead(404).end(); } }
 }).listen(port, 'localhost');
-serve(PREVIEW, 4331);
+serve(PREVIEW, previewPort);
 // Last: the tests begin when this one answers
-serve('dist', 4330);
+serve('dist', publicPort);

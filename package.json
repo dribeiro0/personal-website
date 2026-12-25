@@ -10,7 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\""
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
@@ -24,7 +25,8 @@
     "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "svgo": {

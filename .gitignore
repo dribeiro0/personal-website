@@ -20,8 +20,10 @@ references/*
 # Design checkpoints: local only
 .snapshots/
 
-# The real résumé stays on this computer until David decides to publish one
-public/resume.pdf
+# Local state of the Cloudflare tools
+.wrangler/
+.dev.vars*
+!.dev.vars.example
 
 # Test output
 test-results/

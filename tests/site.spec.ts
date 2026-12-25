@@ -7,9 +7,13 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { inUse, published, type Filed } from '../src/data/categories';
 import { at, card, expect, link, nav, needsGraphics, ocean, panel, path, rise, sample, shown, test, without } from './kit';
+import { publicPort } from './ports.mjs';
 
 const row = (page: Page) => page.locator('.work li').evaluateAll((all) => all.map((one) => Math.round(parseFloat((one as HTMLElement).style.translate)) || 0));
 const leave = (page: Page) => page.getByRole('button', { name: 'Close' }).and(page.locator('#resume *'));
+
+/** Another résumé is published only with David's approval, and then this changes with it: `sha256sum public/resume.pdf`. */
+const approved = '45488295563e777dedf7bed5b5fb30d4d5c9b92ab96504dc43eb945ad330c88b';
 
 test.describe('addresses', () => {
   test('ls opens About, every section has its address, and Back undoes each step', async ({ page }) => {
@@ -35,7 +39,7 @@ test.describe('addresses', () => {
 
   for (const [address, view] of [['/about', 'about'], ['/work', 'work'], ['/work/tap-in', 'work-tap-in'], ['/journal', 'journal']]) {
     test(`${address} can be opened directly, without the entrance`, async ({ browser }) => {
-      const page = await (await browser.newContext({ baseURL: 'http://localhost:4330' })).newPage();
+      const page = await (await browser.newContext({ baseURL: `http://localhost:${publicPort}` })).newPage();
       await page.goto(address);
       await at(page, address, view);
       await expect(page.locator('html')).not.toHaveClass(/closed/);
@@ -86,7 +90,7 @@ test.describe('addresses', () => {
   });
 
   for (const press of ['click', 'Enter', 'Escape']) test(`a press before the scripts are there is not lost: ${press}`, async ({ browser }) => {
-    const page = await (await browser.newContext({ baseURL: 'http://localhost:4330' })).newPage();
+    const page = await (await browser.newContext({ baseURL: `http://localhost:${publicPort}` })).newPage();
     await page.route('**/*.js', async (route) => { await new Promise((done) => setTimeout(done, 700)); await route.continue(); });
     await page.goto('/', { waitUntil: 'commit' });
     if (press === 'click') await page.locator('#enter').click(); else { await page.locator('#enter').waitFor(); await page.keyboard.press(press); }
@@ -109,7 +113,7 @@ test.describe('addresses', () => {
 
   test('the entrance still plays at the front door, once', async ({ browser }) => {
     needsGraphics();
-    const page = await (await browser.newContext({ baseURL: 'http://localhost:4330' })).newPage();
+    const page = await (await browser.newContext({ baseURL: `http://localhost:${publicPort}` })).newPage();
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(/closed/);
     await page.locator('#enter').click();
@@ -609,7 +613,6 @@ test.describe('what the public site contains', () => {
   });
   test('it asks not to be found, and leads to no broken place', () => {
     const pages = files('dist').filter((name) => name.endsWith('.html')), known = new Set(files('dist').map((name) => name.replace(/\\/g, '/').replace(/^dist/, '').replace(/\/index\.html$/, '') || '/'));
-    known.add('/resume.pdf');
     for (const name of pages) {
       const html = readFileSync(name, 'utf8');
       expect(html).toContain('content="noindex"');
@@ -630,8 +633,10 @@ test.describe('what the public site contains', () => {
       }
     }
   });
-  test('the real résumé is not in Git', () => {
-    expect(execFileSync('git', ['ls-files', 'public'], { encoding: 'utf8' })).not.toContain('resume.pdf');
+  test('the only résumé is the one David approved', () => {
+    const documents = execFileSync('git', ['ls-files', '*.pdf', '*.doc', '*.docx'], { encoding: 'utf8' }).trim().split('\n').sort();
+    expect(documents).toEqual(['public/resume.pdf', 'tests/fixtures/sample.pdf']);
+    for (const file of ['public/resume.pdf', 'dist/resume.pdf']) expect(createHash('sha256').update(readFileSync(file)).digest('hex'), `${file} is not the approved one`).toBe(approved);
   });
 });
 
