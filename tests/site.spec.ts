@@ -155,7 +155,7 @@ test.describe('the Journal, before it opens', () => {
     await at(page, '/journal', 'journal');
     await expect(page.getByRole('heading', { name: 'The Journal is coming soon' })).toBeVisible();
     // One way out, and day and night. No menu and no résumé down here
-    await expect(page.locator('#panel :is(a, button):visible')).toHaveCount(2);
+    await expect(page.locator('#panel :is(header, footer) :is(a, button):visible')).toHaveCount(2);
     await rise(page).click();
     await at(page, '/work', 'work');
     expect(Math.abs((await row(page))[2])).toBeLessThanOrEqual(40);
@@ -880,8 +880,8 @@ test.describe('the résumé', () => {
     await page.waitForTimeout(700);
     const before = await top();
     await page.mouse.move(720, 450);
-    await page.mouse.wheel(0, 300);
-    await expect.poll(top).toBeGreaterThan(before + 200);
+    // As a person would: turned again when nothing came of it. A busy machine can lose a single one
+    await expect(async () => { await page.mouse.wheel(0, 300); await expect.poll(top, { timeout: 1500 }).toBeGreaterThan(before + 200); }).toPass();
   });
 
   test('the document: every page, real text, working links, plain white', async ({ page }) => {

@@ -3,6 +3,7 @@
  * arrow keys and focus all feel the same, it always comes to rest on an entry, and a long row
  * goes round for ever.
  */
+import { onFlow, paused } from './flow';
 import { still } from './motion';
 
 /** How briskly the row follows. Critically damped, so it never overshoots. */
@@ -62,7 +63,7 @@ export const createGallery = (stage: HTMLElement, onMove: (at: number, total: nu
     drifting = false;
     drift = 0;
     clearTimeout(alone);
-    if (active && !still.matches && loops()) alone = window.setTimeout(() => { drifting = true; last = performance.now(); run(); }, ALONE);
+    if (active && !still.matches && !paused() && loops()) alone = window.setTimeout(() => { drifting = true; last = performance.now(); run(); }, ALONE);
   };
   const run = () => {
     if (!active || frame) return;
@@ -70,6 +71,7 @@ export const createGallery = (stage: HTMLElement, onMove: (at: number, total: nu
     if (!speed) last = performance.now();
     frame = requestAnimationFrame(tick);
   };
+  onFlow(touched);
   const go = (value: number) => { touched(); to = clamp(value); run(); };
 
   /** Bring one entry to the front by the shorter way round. */

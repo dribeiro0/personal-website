@@ -13,9 +13,10 @@
 
 ## Now: the launch
 
-- [ ] Real phones, Safari and a screen reader
-- [ ] A shorter wait in Firefox while the ocean is prepared
-- [ ] A decision about movement that begins by itself
+- [x] Phones, tried by hand
+- [x] Firefox no longer stops while the ocean is prepared
+- [x] A quiet control that pauses whatever moves by itself
+- [ ] Safari on a Mac and a screen reader
 - [ ] The newsletter, built and closed until emails may go out
 - [ ] Protected branch and environments, then the launch switch
 

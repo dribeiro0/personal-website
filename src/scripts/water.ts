@@ -7,6 +7,7 @@
  */
 import { leavingSight, onDepth } from './depth';
 import { canDraw } from './graphics';
+import { onFlow, paused } from './flow';
 import { still } from './motion';
 import { covered } from './panel';
 import { bend, image, light, screen, surface, wake } from './water-shaders';
@@ -177,7 +178,8 @@ const start = () => {
     // A new size starts with an empty canvas, so it must be painted
     if (resize()) before = '';
     if (!width || panel.classList.contains('moving') || !ripples || !glare) { wakeUp(); return; }
-    clock += dt;
+    // Paused, the light stands still, and the water still answers the pointer
+    if (!paused()) clock += dt;
 
     const view = panel.querySelector<HTMLElement>('.view:not([hidden])')!;
     const name = view.dataset.view!;
@@ -236,7 +238,7 @@ const start = () => {
     const now1 = `${name}${paper}${width}${sheets.map((s) => [s.id, s.left, s.top, s.w, s.h, s.opacity, s.it.reach, s.it.vx, s.it.vy, s.wipe])}`;
     const moving = now1 !== before || calm < 2.5;
     before = now1;
-    if (!moving && shown === 0 && glow === 0) return;
+    if (!moving && (paused() || (shown === 0 && glow === 0))) return;
     if (!moving && now / 1000 - drawn < CALM) { wakeUp(); return; }
     drawn = now / 1000;
 
@@ -347,6 +349,7 @@ const start = () => {
   document.addEventListener('uncovered', () => { last = performance.now(); wakeUp(); });
   onDepth(() => { last = performance.now(); wakeUp(); });
   document.addEventListener('appearance', () => { calm = 1; wakeUp(); });
+  onFlow(() => { last = performance.now(); wakeUp(); });
   document.addEventListener('visibilitychange', () => { last = performance.now(); wakeUp(); });
   panel.addEventListener('scroll', wakeUp, { capture: true, passive: true });
   panel.addEventListener('wheel', () => { calm = Math.min(calm, 1); wakeUp(); }, { passive: true });

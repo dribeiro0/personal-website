@@ -1,4 +1,5 @@
 ---
+import Flow from '../components/Flow.astro';
 import '../styles/global.css';
 import Entrance from '../components/Entrance.astro';
 import Index from '../components/Index.astro';
@@ -58,6 +59,7 @@ const full = title ? `${title} · David Ribeiro` : 'David Ribeiro';
       <h1>David Ribeiro</h1>
       <Index view={view} preview={preview} />
     </main>
+    <Flow />
     <Resume open={view === 'resume'} home={preview ? '/preview' : '/'} />
     <script>
       import '../scripts/start';

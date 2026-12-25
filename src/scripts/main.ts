@@ -1,4 +1,5 @@
-import { depth, isBelow, move, onDepth } from './depth';
+import { crossing, depth, isBelow, move, onDepth } from './depth';
+import { onFlow, paused } from './flow';
 import { still } from './motion';
 import { onRoute } from './route';
 import { openScene } from './far';
@@ -73,15 +74,17 @@ const tick = (stamp: number) => {
   if (preparing()) { last = stamp; request(); return; }
   const step = Math.min(stamp - last, 100) / 1000;
   last = stamp;
-  if (flying || now.time > 0) now.clock += step;
-  else {
-    now.wait += step;
+  // Paused, time only passes for the entrance somebody pressed for
+  const flows = !paused();
+  if (flying || (now.time > 0 && flows)) now.clock += step;
+  else if (!now.time) {
+    if (flows) now.wait += step;
     now.notice += ((noticed ? 1 : 0) - now.notice) * Math.min(step * 7, 1);
   }
   // Night falls, or lifts, over about a second
   now.night += Math.sign(dark() - now.night) * Math.min(Math.abs(dark() - now.night), step / 0.9);
-  nightFor = dark() && !flying && now.time > 0 ? nightFor + step : 0;
-  now.algae = Math.min(1, Math.max(0, now.algae + (nightFor > ALGAE_AFTER ? step / ALGAE_WAKE : dark() ? 0 : -step / 0.6)));
+  nightFor = dark() && !flying && now.time > 0 ? nightFor + (flows ? step : 0) : 0;
+  now.algae = Math.min(1, Math.max(0, now.algae + (nightFor > ALGAE_AFTER ? (flows ? step / ALGAE_WAKE : 0) : dark() ? 0 : -step / 0.6)));
   if (flying) {
     now.time += step;
     if (now.time >= ARRIVED && closed()) land();
@@ -89,10 +92,12 @@ const tick = (stamp: number) => {
   }
   // Until the press the sea is out of sight, so there is nothing there to redraw
   now.depth = move(stamp);
-  const renew = flying || (now.time > 0 && stamp - renewed >= SLOW_FRAME - 4);
+  const renew = flying || (now.time > 0 && (!flows || stamp - renewed >= SLOW_FRAME - 4));
   if (renew) renewed = stamp;
-  view!.draw(now, renew, step);
-  if (flying || (!still.matches && !document.hidden)) request();
+  view!.draw(now, renew, flows ? step : 0);
+  // Paused, it goes on only until what somebody asked for is done
+  const asked = crossing() || now.night !== dark() || (!dark() && now.algae > 0) || Math.abs((noticed ? 1 : 0) - now.notice) > 0.01;
+  if (flying || (!still.matches && !document.hidden && (flows || asked))) request();
 };
 const request = () => { if (view !== null && !frame) frame = requestAnimationFrame(tick); };
 const redraw = () => { last = performance.now(); now.depth = depth(); view?.draw(now); request(); };
@@ -113,7 +118,7 @@ const release = () => {
 };
 
 const place = () => root.style.setProperty('--horizon', `${horizonOnPage(innerWidth, innerHeight) * 100}%`);
-const notice = (on: boolean) => () => { noticed = on; };
+const notice = (on: boolean) => () => { noticed = on; request(); };
 
 if (!closed()) rest();
 if (closed()) page.inert = true;
@@ -170,7 +175,8 @@ onRoute((now_) => {
   const heat = () => { if (!depth() && view?.warm(now) === false) setTimeout(heat, 400); };
   setTimeout(heat, 2400);
 });
-document.addEventListener('appearance', () => { if (still.matches) { now.night = now.algae = dark(); redraw(); } });
+document.addEventListener('appearance', () => { if (still.matches) now.night = now.algae = dark(); if (still.matches || paused()) redraw(); });
+onFlow(redraw);
 
 // Development only: hold one moment, for example /?replay&at=0.4
 const at = import.meta.env.DEV && new URLSearchParams(location.search).get('at');

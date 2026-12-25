@@ -1,0 +1,27 @@
+---
+// One quiet sign in the corner of the scenery: whatever moves by itself stops, and goes on. See scripts/flow.ts.
+// It is in the browser's top layer, so that it stays outside the card and can still be pressed while the card is open.
+---
+<button id="flow" type="button" popover="manual" hidden aria-label="Pause background motion" title="Pause background motion">
+  <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path class="pause" d="M2.5 1.5h2v9h-2zM7.5 1.5h2v9h-2z" /><path class="play" d="M3 1.25 10.25 6 3 10.75z" /></svg>
+</button>
+
+<style>
+  /* White on all three scenes: the sea at the bottom is dark by day, by night and below the water */
+  #flow {
+    position: fixed; inset: auto calc(0.35rem + env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom) - 1rem) auto; place-items: center;
+    width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; opacity: 0.66 !important; transition: opacity 0.4s ease !important; -webkit-tap-highlight-color: transparent;
+  }
+  #flow:not([hidden]) { display: grid; }
+  #flow:is(:hover, :focus-visible) { opacity: 1 !important; }
+  #flow:focus-visible { outline: 2px solid #fff; outline-offset: -0.6rem; }
+  /* A low window, or one zoomed far in, leaves a narrow strip */
+  @media (max-height: 560px) { #flow { right: env(safe-area-inset-right); bottom: 0; } }
+  /* Its place is taken by the card */
+  #flow[data-away] { visibility: hidden; }
+  path { fill: currentColor; }
+  .play, :global(.paused) .pause { display: none; }
+  :global(.paused) .play { display: block; }
+  @media (forced-colors: active) { #flow { color: CanvasText; background: Canvas; opacity: 1 !important; } }
+  @media print { #flow { display: none !important; } }
+</style>

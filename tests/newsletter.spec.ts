@@ -1,12 +1,11 @@
 /** Signing up, from the page to the newsletter's own code. Cloudflare's script is a stand-in and nothing leaves the computer. */
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { at, expect, nav, rise, test } from './kit';
 
 /** How a try goes at Cloudflare. */
-type Mode = 'pass' | 'ask' | 'refuse' | 'blocked' | 'stale';
+type Mode = 'pass' | 'ask' | 'refuse' | 'stale';
 /** `modes` are the tries, one after the other. The last one stays. */
 const cloudflare = async (page: Page, ...modes: Mode[]) => {
-  let asked = 0;
   await page.addInitScript((modes) => {
     const all = modes.length ? modes : ['pass'], seen = Object.assign(window, { widgets: [] as Record<string, unknown>[], removed: 0 });
     Object.assign(window, { stand: {
@@ -27,8 +26,8 @@ const cloudflare = async (page: Page, ...modes: Mode[]) => {
       },
       remove: () => { seen.removed++; document.querySelector('.check')!.replaceChildren(); },
     } });
-  }, modes.filter((mode) => mode !== 'blocked'));
-  await page.route('https://challenges.cloudflare.com/**', (route) => (modes[asked++] === 'blocked' ? route.abort() : route.fulfill({ contentType: 'text/javascript', body: 'window.turnstile = window.stand;' })));
+  }, modes);
+  await page.route('https://challenges.cloudflare.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: 'window.turnstile = window.stand;' }));
 };
 const field = (page: Page) => page.getByRole('textbox', { name: 'Your email address' });
 const button = (page: Page) => page.getByRole('button', { name: 'Subscribe' });
@@ -179,11 +178,21 @@ test('with the service down, too many tries, or nothing there at all', async ({ 
 });
 
 test('Cloudflare blocked: the site works, it says why, and the next try loads it again', async ({ page }) => {
-  await cloudflare(page, 'blocked', 'blocked', 'pass');
+  await cloudflare(page);
+  // Blocked until it has said why, however often it was asked for by then
+  let blocked = 0;
+  const block = (route: Route) => { blocked++; return route.abort(); };
+  await page.route('https://challenges.cloudflare.com/**', block);
   await journal(page);
   await field(page).fill('ana@example.com');
   await button(page).click();
   await expect(told(page)).toContainText('content blocker');
+  // Staying in the form does not ask again by itself
+  const before = blocked;
+  await field(page).focus();
+  await page.waitForTimeout(600);
+  expect(blocked).toBe(before);
+  await page.unroute('https://challenges.cloudflare.com/**', block);
   await button(page).click();
   await expect(told(page)).toContainText('Almost there');
 });

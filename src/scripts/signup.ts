@@ -85,7 +85,8 @@ form.addEventListener('submit', async (event) => {
   if (busy) return;
   input.value = input.value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value) || !input.checkValidity()) { wrong(); return; }
-  busy = true;
+  // From here on, only trying again loads anything
+  busy = early = true;
   input.readOnly = true;
   // Not `disabled`: that would lose the focus
   button.setAttribute('aria-disabled', 'true');
@@ -104,8 +105,16 @@ form.addEventListener('submit', async (event) => {
   else say(how === 'busy' ? 'Too many tries. Please wait a minute and try again.' : how === 'blocked' ? BLOCKED : AGAIN);
 });
 input.addEventListener('input', () => { if (input.hasAttribute('aria-invalid')) { input.removeAttribute('aria-invalid'); say(''); } });
-// The first sign of interest. If it fails, submitting tries again and says so
-form.addEventListener('focusin', () => { load().catch(() => {}); }, { once: true });
+// The first sign of interest. If it fails, submitting tries again and says so. Firefox puts the focus here for a moment by
+// itself when the card opens, and that is no interest: only a focus that stays counts
+let early = false;
+form.addEventListener('focusin', () => {
+  setTimeout(() => {
+    if (early || !form.contains(document.activeElement)) return;
+    early = true;
+    load().catch(() => {});
+  }, 250);
+});
 
 if (key) lead.hidden = form.hidden = note.hidden = false;
 else box.querySelector<HTMLElement>('.none')!.hidden = false;
