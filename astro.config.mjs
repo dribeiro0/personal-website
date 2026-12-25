@@ -6,4 +6,6 @@ import { siteFrom } from './tools/release/site.mjs';
 export default defineConfig({
   site: siteFrom(process.env.SITE_URL),
   devToolbar: { enabled: false },
+  // Named like every other file, so that tools/release/artifact.mjs knows it
+  vite: { worker: { format: 'es', rollupOptions: { output: { entryFileNames: '_astro/[name].[hash].js', chunkFileNames: '_astro/[name].[hash].js' } } } },
 });
