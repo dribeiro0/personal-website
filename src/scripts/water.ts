@@ -17,7 +17,7 @@ const GRID = 176;
 /** Seconds between redraws of the light when nothing else is moving. */
 const CALM = 1 / 30;
 /** How much of the light shows in each view. The pointer brings a little of it anywhere. */
-const LIGHT: Record<string, number> = { about: 1, journal: 0.7 };
+const LIGHT: Record<string, number> = { about: 1, journal: 0.3 };
 
 interface Touch { x: number; y: number; reach: number; on: boolean; vx: number; vy: number; left: number; top: number; seen: number }
 interface Picture { texture: WebGLTexture; ratio: number }

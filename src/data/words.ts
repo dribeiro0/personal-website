@@ -4,7 +4,7 @@
  */
 export const now = {
   enter: 'cd /home/dribeiro', enterLabel: 'cd /home/dribeiro: enter the site',
-  open: 'ls', openLabel: 'ls: list what is here. Opens Work, Journal and About',
+  open: 'ls', openLabel: 'ls: list what is here. Opens About, Work and Journal',
 };
 /** What the top left corner of the panel turns through. The first is what is read out. Add more here. */
 export const names = ['David Ribeiro', 'Boston University', 'Computer Science'];

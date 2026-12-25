@@ -220,6 +220,17 @@ void main() {
   color = vec4(clamp(col, 0.0, 1.0), clamp(alight, 0.0, 1.0));
 }`;
 
+/** How many of the flock can be called down at once. */
+export const PERCHES = 3;
+/** Roughly where a bird of the flock is, for choosing one that is near. The same path as flockAt in the shader. */
+export function flockNear(bird: number, clock: number, width: number, height: number) {
+  const c = clock - 1.9 - bird * 0.34;
+  return {
+    x: 1.08 * 0.5 * width / height * Math.sin(c * 0.215 + 0.30) + 0.150 * Math.cos(c * 0.98),
+    y: 0.5 - horizonOnPage(width, height) + 0.305 + 0.060 * Math.sin(c * 0.37 + 0.6) + 0.062 * Math.sin(c * 0.98 + 0.9),
+  };
+}
+
 /** The dark and the line of light in it, the flock, and the grain that blends everything. */
 export const film = `#version 300 es
 precision highp float;
@@ -231,6 +242,9 @@ uniform float uClock;
 uniform float uNotice; // 0 to 1 as the pointer or keyboard focus reaches the box
 uniform float uNight;  // 0 by day, 1 by night
 uniform float uSeed;
+// The last birds of the flock can be called down to rest. See birds.ts
+uniform vec4 uPerch[${PERCHES}];  // where its feet go, how much it has left the flock, and how much a moment later
+uniform vec4 uPose[${PERCHES}];   // 0 flying to 1 at rest, which way it faces, where it looks, and how high it swings
 out vec4 color;
 ${camera}
 float hash(vec2 p) {
@@ -256,7 +270,27 @@ vec2 gull(vec2 q, float lean, float beat, float blur, float turn) {
   return vec2(cover, body < wing ? 0.0 : length(w));
 }
 
+/** The same gull standing, seen from the side. Its feet are at the origin. */
+float standing(vec2 q, float facing, float look, float blur) {
+  q.x *= facing;
+  vec2 b = q - vec2(-0.05, 0.40);
+  b = mat2(0.985, -0.174, 0.174, 0.985) * b;
+  float body = (length(b * vec2(1.0, 2.45 + 0.9 * smoothstep(0.1, -0.6, b.x))) - 0.52) * 0.42;
+  // Folded wings run back to a point
+  vec2 t = b - vec2(-0.42, 0.0), back = vec2(-0.42, 0.02);
+  float along = clamp(dot(t, back) / dot(back, back), 0.0, 1.0);
+  float tail = length(t - back * along) - mix(0.115, 0.012, along);
+  vec2 head = vec2(0.40 + 0.03 * look, 0.70);
+  float neck = length(q - mix(vec2(0.30, 0.50), head, clamp((q.y - 0.50) / 0.20, 0.0, 1.0))) - 0.125;
+  vec2 k = q - head - vec2(0.09 * look, 0.0), beak = vec2(0.24 * look, -0.035);
+  float out_ = clamp(dot(k, beak) / dot(beak, beak), 0.0, 1.0);
+  float bill = length(k - beak * out_) - mix(0.055, 0.010, out_);
+  float legs = max(abs(abs(q.x - 0.02) - 0.075) - 0.018, abs(q.y - 0.10) - 0.12);
+  return smoothstep(blur, -blur, min(min(min(body, tail), min(neck, bill)), legs));
+}
+
 const int FLOCK = 7;
+const int PERCHES = ${PERCHES};
 float pick(float n, float k) { return fract(sin(n * 12.9898 + k * 78.233) * 43758.5453); }
 
 /** The way the flock wanders over the shore: long passes that leave the screen, with loops in them. */
@@ -293,22 +327,35 @@ void main() {
   for (int i = 0; i < FLOCK; i++) {
     float n = float(i);
     float size = (i == 0 ? 0.0165 : 0.0095 + 0.0050 * pick(n, 6.0)) * mix(1.0, 0.82, narrow);
-    vec2 where = flockAt(n, uClock, level, halfway);
+    vec2 where = flockAt(n, uClock, level, halfway), next = flockAt(n, uClock + 0.06, level, halfway);
+    vec4 perch = vec4(0.0);
+    vec4 pose = vec4(0.0);
+    int called = i - (FLOCK - PERCHES);
+    if (called >= 0 && uPerch[called].z > 0.0) {
+      perch = uPerch[called];
+      pose = uPose[called];
+      // It comes in over the edge and down onto it, and leaves the same way
+      vec2 stand = perch.xy + vec2(0.0, 0.34 * size);
+      where = mix(where, stand, perch.z) + vec2(0.0, pose.w * perch.z * perch.z * (1.0 - perch.z));
+      next = mix(next, stand, perch.w) + vec2(0.0, pose.w * perch.w * perch.w * (1.0 - perch.w));
+    }
     vec2 q = (s - where) / size;
     if (dot(q, q) > 2.6) continue;
-    vec2 next = flockAt(n, uClock + 0.06, level, halfway);
     vec2 going = (next - where) / 0.06;
-    float turn = clamp(going.x * 7.0, -1.0, 1.0);
+    float turn = mix(clamp(going.x * 7.0, -1.0, 1.0), pose.y, smoothstep(0.90, 0.99, perch.z));
     // Narrower when it flies toward us or away
     q.x /= mix(0.66, 1.0, abs(turn));
     float lean = turn * atan(going.y, abs(going.x) + 0.10) * 0.40 + 0.10 * sin(uClock * 0.8 + n);
     // Runs of wingbeats with glides between
     float phase = uClock * (7.4 + 2.4 * pick(n, 7.0)) + n * 2.1;
     float effort = smoothstep(-0.35, 0.30, sin(uClock * (0.6 + 0.3 * pick(n, 8.0)) + n * 1.9));
+    // Hard, short beats to stop in the air or to get away
+    effort = max(effort, smoothstep(0.62, 0.90, perch.z));
     float beat = mix(0.26, 0.20 + 0.62 * sin(phase), effort);
     q.y += 0.10 * effort * cos(phase);
     float blur = 0.7 / (size * uSize.y) + 0.008 + 0.034 * effort * abs(cos(phase));
-    float seen = gull(q, lean, beat, blur, turn).x;
+    float seen = pose.x < 1.0 ? gull(q, lean, beat, blur, turn).x * (1.0 - pose.x) : 0.0;
+    if (pose.x > 0.0) seen = max(seen, pose.x * standing((s - perch.xy) / size, pose.y, pose.z, 0.7 / (size * uSize.y) + 0.008));
     view = mix(view, vec3(0.012, 0.016, 0.022), seen * 0.96);
   }
   // Night, as a first pass: the same scene in moonlight, darkest overhead

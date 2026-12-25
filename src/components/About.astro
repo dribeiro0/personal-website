@@ -28,6 +28,8 @@ const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   #days :global(li:first-child) { grid-column-start: var(--first); }
   #days :global([aria-current]) { background: var(--ink); color: var(--paper); }
   .note { margin-top: 1rem; color: var(--mute); }
+  /* A low window: the days move closer, and what still doesn't fit scrolls */
+  @media (max-height: 740px) { .about { align-items: safe center; overflow: auto; scrollbar-width: none; } li, #days :global(li) { padding-block: 0.12rem; } .week { margin-top: 0.6rem; } .note { margin-top: 0.5rem; } }
   @media (max-width: 760px), (max-height: 560px) {
     .about { display: block; overflow: auto; scrollbar-width: none; padding-top: 1.5rem; }
     section { margin-top: 2rem; padding: 1.5rem 0 0; border-left: 0; border-top: 1px solid var(--hair); }

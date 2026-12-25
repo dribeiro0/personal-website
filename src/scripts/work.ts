@@ -1,5 +1,6 @@
 /** The Work collection: two selectors that know nothing about each other, and four layouts. */
 import { float } from './float';
+import { enterJournal } from './journal';
 import { createGallery } from './gallery';
 import { boxOf, fade, landAll, letters, rise, still, travel, whereIs, type Box, type Trip } from './motion';
 import { current, onArrive, onSwap, show } from './panel';
@@ -192,7 +193,7 @@ onSwap((from, to) => {
 onArrive((from, to) => {
   const view = viewOf(to);
   // Once the words have come up, they lie on the water
-  if (to !== 'work' && !still.matches) floating = window.setTimeout(() => {
+  if (to !== 'work' && to !== 'journal' && !still.matches) floating = window.setTimeout(() => {
     const lines = [...view.querySelectorAll<HTMLElement>('h2:not(.unseen), .floats')].flatMap((line) => [...letters(line)]);
     float([...lines, ...view.querySelectorAll<HTMLElement>('#days li, .week li, dt, dd, .summary')]);
   }, 1250);
@@ -215,6 +216,7 @@ onArrive((from, to) => {
     fade(work.querySelectorAll('.progress'), { delay: 500 });
     return;
   }
+  if (to === 'journal') { enterJournal(); return; }
   if (!to.startsWith('work-')) { speak(view, 60); fade(view.querySelectorAll('#days li, .week li'), { delay: 260, step: 9 }); return; }
   const frame = frameOf(view);
   if (from === 'work' && carried) travel([{ frame, from: carried, to: boxOf(frame), colour: true }], 820);

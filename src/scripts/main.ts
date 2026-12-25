@@ -1,3 +1,4 @@
+import { createBirds } from './birds';
 import { createScene, type Moment } from './scene';
 import { horizonOnPage } from './shaders';
 
@@ -18,6 +19,7 @@ const index = document.querySelector<HTMLElement>('#index')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const view = createScene(canvas);
+const birds = createBirds();
 
 const closed = () => root.classList.contains('closed');
 const dark = () => (root.classList.contains('night') ? 1 : 0);
@@ -65,7 +67,7 @@ const tick = (stamp: number) => {
   // Until the press the sea is out of sight, so there is nothing there to redraw
   const renew = flying || (now.time > 0 && stamp - renewed >= SLOW_FRAME - 4);
   if (renew) renewed = stamp;
-  view!.draw(now, renew);
+  view!.draw(now, renew, birds.step(now.clock, step));
   if (flying || (!still.matches && !document.hidden)) request();
 };
 const request = () => { if (view && !frame) frame = requestAnimationFrame(tick); };

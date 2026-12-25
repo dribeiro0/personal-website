@@ -3,8 +3,10 @@
 // The look: small tracked capitals, hairlines, no
 // boxes, and images that do the work. Written from scratch, with a free typeface.
 import '@fontsource-variable/inter-tight/wght.css';
+import '@fontsource-variable/source-serif-4/wght.css';
 import About from './About.astro';
 import Entry from './Entry.astro';
+import Journal from './Journal.astro';
 import Selector from './Selector.astro';
 import Work from './Work.astro';
 import { categories, modes, work } from '../data/work';
@@ -35,10 +37,12 @@ const sections = ['Work', 'Journal', 'About'];
   </header>
 
   <p class="unseen" id="said" role="status"></p>
-  <div class="view" data-view="work"><Work /></div>
+  <!-- The outline of the surfaces. See form.ts -->
+  <svg id="edge" aria-hidden="true"><path /></svg>
+  <div class="view" data-view="work" hidden><Work /></div>
   <!-- Images on their way from one place to another -->
   <div id="travel" aria-hidden="true"></div>
-  <div class="view" data-view="journal" hidden><h2 id="title-journal" class="unseen" tabindex="-1">Journal</h2></div>
+  <div class="view" data-view="journal" hidden><Journal /></div>
   <div class="view" data-view="about" hidden><About /></div>
   {work.map((entry) => <div class="view" data-view={`work-${entry.id}`} hidden><Entry entry={entry} /></div>)}
 
@@ -66,6 +70,11 @@ const sections = ['Work', 'Journal', 'About'];
   #panel {
     --mute: color-mix(in srgb, var(--ink) 62%, var(--paper)); --hair: color-mix(in srgb, var(--ink) 16%, var(--paper));
     --gutter: clamp(1.25rem, 3.4vw, 3.5rem); --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94); --body: clamp(0.84rem, 0.95vw, 1rem);
+    /* For reading. A working choice: change it here */
+    --read: 'Source Serif 4 Variable', 'Iowan Old Style', Georgia, serif;
+    /* Journal, after David's mockup: contents a quarter of the screen, the page just under half, a tenth between.
+       --rise and --drop are how far down each begins, --tall the most the contents may take */
+    --contents: max(16rem, 28.6%); --page: 53.2%; --in: 3.5%; --rise: 4.3vh; --drop: 13.2vh; --tall: 50vh; --side: clamp(1.35rem, 2.6vw, 3rem); --head: 5rem; --foot: 4.4rem;
   }
   /* :where keeps these weak, so each part can set its own */
   :where(#panel) button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -112,15 +121,20 @@ const sections = ['Work', 'Journal', 'About'];
   /* Wide and cinematic, never edge to edge */
   #panel {
     width: 88vw; height: 80vh; height: 80svh; max-width: none; max-height: none; margin: auto; padding: 0;
-    border: 1px solid var(--hair); background: var(--paper); color: var(--ink); overflow: clip; isolation: isolate;
+    border: 1px solid var(--hair); background: var(--paper); color: var(--ink); overflow: clip; overflow-clip-margin: border-box; isolation: isolate;
   }
   #water { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
   #panel[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   #panel::backdrop { background: none; }
+  /* Cut into another shape, the panel is edged by its outline instead of its border */
+  #panel[data-cut] { border-color: transparent; }
+  #edge { position: absolute; inset: -1px; z-index: 3; width: calc(100% + 2px); height: calc(100% + 2px); pointer-events: none; visibility: hidden; }
+  #edge path { fill: none; stroke: var(--hair); stroke-width: 2; }
+  [data-cut] #edge { visibility: visible; }
   #panel > * { transition: opacity 0.16s; }
-  #panel.moving > * { opacity: 0; transition-duration: 0.08s; }
-  header { grid-row: 1; }
-  footer { grid-row: 3; }
+  #panel.moving > :not(#edge) { opacity: 0; transition-duration: 0.08s; }
+  header { grid-area: 1 / 1; }
+  footer { grid-area: 3 / 1; }
   .view { grid-area: 2 / 1; min-width: 0; min-height: 0; }
   #travel { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 
@@ -148,6 +162,17 @@ const sections = ['Work', 'Journal', 'About'];
   .steps button, .links a { color: var(--mute); transition: color 0.4s var(--ease); }
   .steps button:hover, .links a:hover { color: var(--ink); }
   .resume { grid-column: 2; padding-left: 1.5rem; font-weight: 700; }
+
+  /* About: one smaller sheet */
+  [data-form='about'] { --in-x: 8.5%; --in-y: 4.5vh; }
+  [data-form='about'] :is(header, footer, .view) { margin-inline: var(--in-x); }
+  [data-form='about'] header { margin-top: var(--in-y); }
+  [data-form='about'] footer { margin-bottom: var(--in-y); }
+  /* Journal: two. The page keeps the controls, and the name moves to the head of the contents */
+  [data-form='pages'] .view { grid-area: 1 / 1 / 4 / 2; }
+  [data-form='pages'] :is(header, footer) { z-index: 1; justify-self: end; width: var(--page); margin-right: var(--in); padding-inline: var(--side); }
+  [data-form='pages'] header { margin-top: var(--rise); }
+  [data-form='pages'] .who { position: absolute; left: calc(var(--in) + var(--side)); top: calc(var(--drop) + 1.5rem); z-index: 1; }
 
   /* Below this, all the names open at once would reach the section links */
   @media (max-width: 1499px) {

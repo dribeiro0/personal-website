@@ -1,4 +1,5 @@
 import { film, scene, vertex } from './shaders';
+import type { Resting } from './birds';
 
 /** The scene is soft, so it is worked out at a reduced size; the grain is always full size. */
 const SCENE_WIDTH = 1280;
@@ -83,7 +84,7 @@ export function createScene(canvas: HTMLCanvasElement) {
    * The birds and the dark are drawn every time. Sky and sea change slowly, so they can
    * skip turns: pass renew only when they should be redrawn.
    */
-  const draw = (now: Moment, renew = true) => {
+  const draw = (now: Moment, renew = true, resting?: Resting) => {
     if (renew) drawWorld(now);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -96,6 +97,10 @@ export function createScene(canvas: HTMLCanvasElement) {
     gl.uniform1f(print.at('uNotice'), now.notice);
     gl.uniform1f(print.at('uNight'), now.night);
     gl.uniform1f(print.at('uSeed'), Math.floor((now.clock + now.wait) * 12) % 97);
+    if (resting) {
+      gl.uniform4fv(print.at('uPerch'), resting.perch);
+      gl.uniform4fv(print.at('uPose'), resting.pose);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
