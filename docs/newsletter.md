@@ -187,9 +187,8 @@ those subscribers and the staging key are deleted. Staging then answers 503, whi
 - **Order:** the Worker first, then a site that uses it. The route is more specific than the site's own address, so
   [it goes first](https://developers.cloudflare.com/workers/configuration/routing/routes/).
 - **Always Use HTTPS** on. The Worker refuses plain HTTP.
-- **Web Analytics** off. It is [on by itself](https://developers.cloudflare.com/speed/observatory/rum-beacon/) on the free plan and puts a
-  script into pages. **Bot Fight Mode** off: it sets
-  [a cookie](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/). The privacy notice says there is neither.
+- **Bot Fight Mode** off: it sets
+  [a cookie](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/). The privacy notice says there are none.
 - **A rate limiting rule** as a second fence: *Security > Security rules*, path equals `/api/newsletter/subscribe`,
   more than 10 requests in 10 seconds from one IP, block for 10 seconds. The free plan has
   [one such rule](https://developers.cloudflare.com/waf/rate-limiting-rules/), with exactly these periods. It counts for staging and production alike.
@@ -238,7 +237,7 @@ further rights, and the notice offers everyone the same: seeing, correcting and 
 
 `/privacy` states facts about this site. Change it, and its date, together with what it describes:
 
-- The site sets no cookies and has no analytics. It keeps settings in `localStorage` and `sessionStorage`
+- The site sets no cookies. It keeps settings in `localStorage` and `sessionStorage`
 - Turnstile loads when the form is used, and not before
 - beehiiv may record opened emails and pressed links. If that can be turned off, the sentence goes
 - What is kept: address, source and time
