@@ -112,10 +112,15 @@ test('where the card leaves no room it is gone, and nothing moves by itself eith
   expect([await row(page), await name(page)]).toEqual(before);
 });
 
-test('not on the entrance, and not where nothing moves anyway', async ({ page }) => {
+test('not on the entrance', async ({ page }) => {
+  // Without a graphics card there is no entrance
+  needsGraphics();
   await page.goto('/?replay');
   await expect(page.locator('#enter')).toBeVisible();
   await expect(flow(page)).toBeHidden();
+});
+
+test('not where nothing moves anyway', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/about');
   await at(page, '/about', 'about');
