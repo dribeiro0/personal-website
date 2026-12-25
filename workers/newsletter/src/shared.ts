@@ -21,4 +21,9 @@ const siteKeys: Partial<Record<string, string>> = {
   'd-ribeiro.com': '0x4AAAAAAHBdHXQbqgjUvaxC',
 };
 export const hosts = Object.keys(siteKeys);
-export const siteKeyFor = (host: string) => (Object.hasOwn(siteKeys, host) ? siteKeys[host] : undefined);
+/**
+ * Whether people may sign up yet. Each sign-up sends an email, and none is to be sent before David says so. While this
+ * is false the page says that it is not possible yet, on every host but this computer. The Worker is not deployed then.
+ */
+export const OPEN: boolean = false;
+export const siteKeyFor = (host: string) => (Object.hasOwn(siteKeys, host) && (OPEN || siteKeys[host] === TEST_KEY) ? siteKeys[host] : undefined);

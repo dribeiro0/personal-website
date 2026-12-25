@@ -140,6 +140,9 @@ not possible yet. To stop them faster, delete the Worker's route in the Cloudfla
 
 ## Setting it up
 
+**Closed for now.** `OPEN` in `workers/newsletter/src/shared.ts` is `false`: the page says that signing up is not possible yet, and
+nobody gets an email. To open: deploy the Worker with its secrets first, then set it to `true` and release both.
+
 **Secrets are typed only into `wrangler secret put`, in one's own terminal. Never into a chat, a file, a GitHub variable or an
 issue.** Everything here fits into free plans, as of 25 December 2026: Workers, Turnstile, and beehiiv's Free plan, which
 [includes the API](https://www.beehiiv.com/pricing). Before the first key beehiiv checks the owner's identity.

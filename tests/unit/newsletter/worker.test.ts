@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { after, afterEach, mock, test } from 'node:test';
 import { createTestHarness, unstable_readConfig } from 'wrangler';
 import { TEST_TOKEN } from '../../../workers/newsletter/src/pretend.ts';
-import { TEST_KEY, hosts, siteKeyFor } from '../../../workers/newsletter/src/shared.ts';
+import { OPEN, TEST_KEY, hosts, siteKeyFor } from '../../../workers/newsletter/src/shared.ts';
 import { EMAIL, IP, TOKEN, good, internet } from './kit.ts';
 
 process.env.WRANGLER_SEND_METRICS = 'false';
@@ -108,7 +108,7 @@ test('the test key is for this computer only, and every other host has a Worker 
   const known = ['staging', 'production'].flatMap((env) => (configOf(env).vars.HOSTNAMES as string).split(',').map((host) => host.trim()));
   for (const host of hosts) {
     if (host === 'localhost' || host === '127.0.0.1') assert.equal(siteKeyFor(host), TEST_KEY);
-    else { assert.match(siteKeyFor(host)!, /^0x[\w-]+$/); assert.ok(known.includes(host), host); }
+    else { if (OPEN) assert.match(siteKeyFor(host)!, /^0x[\w-]+$/); else assert.equal(siteKeyFor(host), undefined); assert.ok(known.includes(host), host); }
   }
   for (const host of ['example.com', 'www.placeholder.invalid', 'constructor', '__proto__', '']) assert.equal(siteKeyFor(host), undefined);
 });
