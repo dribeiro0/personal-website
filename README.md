@@ -7,14 +7,15 @@ that becomes the horizon of an ocean. One button, `ls`, leads to everything else
 
 ## Status
 
-Not released yet: see the [roadmap](ROADMAP.md).
+On staging, behind a sign-in, and not public yet: see the [roadmap](ROADMAP.md).
 
 - **Built:** the entrance, the ocean by day and by night, Work with ten entries in four viewing modes, About, the
   résumé on a card of its own, and the Journal below the water. In public the Journal is only announced.
   Its catalog and reading view exist in a private preview with sample entries.
 - **Direction:** ocean, cool blue and white, a short entrance. The professional part above the
   water, the personal part below it.
-- **Not yet tested** on a real phone, in Safari or Firefox, or with a screen reader.
+- **Tested** in Chrome, and with a second look in Firefox and WebKit. **Not yet** on a real phone, in Safari or with a
+  screen reader.
 
 ## Stack
 
