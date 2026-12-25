@@ -104,8 +104,9 @@ form.addEventListener('submit', async (event) => {
   else say(how === 'busy' ? 'Too many tries. Please wait a minute and try again.' : how === 'blocked' ? BLOCKED : AGAIN);
 });
 input.addEventListener('input', () => { if (input.hasAttribute('aria-invalid')) { input.removeAttribute('aria-invalid'); say(''); } });
-// The first sign of interest. If it fails, submitting tries again and says so
-form.addEventListener('focusin', () => { load().catch(() => {}); }, { once: true });
+// The first sign of interest. If it fails, submitting tries again and says so. Firefox puts the focus here for a moment by
+// itself when the card opens, and that is no interest: only a focus that stays counts
+form.addEventListener('focusin', () => { setTimeout(() => { if (form.contains(document.activeElement)) load().catch(() => {}); }, 250); });
 
 if (key) lead.hidden = form.hidden = note.hidden = false;
 else box.querySelector<HTMLElement>('.none')!.hidden = false;

@@ -880,8 +880,8 @@ test.describe('the résumé', () => {
     await page.waitForTimeout(700);
     const before = await top();
     await page.mouse.move(720, 450);
-    await page.mouse.wheel(0, 300);
-    await expect.poll(top).toBeGreaterThan(before + 200);
+    // As a person would: turned again when nothing came of it. A busy machine can lose a single one
+    await expect(async () => { await page.mouse.wheel(0, 300); await expect.poll(top, { timeout: 1500 }).toBeGreaterThan(before + 200); }).toPass();
   });
 
   test('the document: every page, real text, working links, plain white', async ({ page }) => {

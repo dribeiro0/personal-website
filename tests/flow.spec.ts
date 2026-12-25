@@ -212,4 +212,23 @@ test.describe('where asking about the graphics would stop the page', () => {
     await page.waitForTimeout(1500);
     expect(Math.min(...(await bright()).slice(0, 3))).toBeGreaterThan(150);
   });
+
+  test('when its graphics are taken away and given back, the ocean returns', async ({ page }) => {
+    needsGraphics();
+    await page.addInitScript(() => { const real = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) { return name === 'KHR_parallel_shader_compile' ? null : (real as Function).call(this, name); } as typeof real; });
+    // The worker keeps its drawing to itself, so this lets the test in
+    await page.route(/scene-worker/, async (route) => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: `const real = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (...all) { return self.gl = real.apply(this, all); };\n${await answer.text()}` }); });
+    await page.goto('/work');
+    await at(page, '/work', 'work');
+    await expect(page.locator('html')).not.toHaveClass(/early/);
+    const worker = page.workers().find((one) => /scene-worker/.test(one.url()))!;
+    await worker.evaluate(() => { const it = self as any; it.taken = it.gl.getExtension('WEBGL_lose_context'); it.taken.loseContext(); });
+    await expect(page.locator('html')).toHaveClass(/lost/);
+    await nav(page, 'journal').click();
+    await at(page, '/journal', 'journal');
+    await worker.evaluate(() => (self as any).taken.restoreContext());
+    await expect(page.locator('html')).not.toHaveClass(/lost|plain|early/);
+    await rise(page).click();
+    await at(page, '/work', 'work');
+  });
 });
