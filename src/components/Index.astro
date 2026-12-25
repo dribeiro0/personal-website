@@ -2,8 +2,6 @@
 // The whole interface: one button in the sky, and the panel it opens into.
 // The look: small tracked capitals, hairlines, no
 // boxes, and images that do the work. Written from scratch, with a free typeface.
-import '@fontsource-variable/inter-tight/wght.css';
-import '@fontsource-variable/source-serif-4/wght.css';
 import About from './About.astro';
 import Catalog from './Catalog.astro';
 import Entry from './Entry.astro';
@@ -11,8 +9,8 @@ import Journal from './Journal.astro';
 import Selector from './Selector.astro';
 import Work from './Work.astro';
 import { journal, readable, topics } from '../data/journal';
-import { categories, modes, work } from '../data/work';
-import { names, now } from '../data/words';
+import { filters, modes, work } from '../data/work';
+import { email, names, now } from '../data/words';
 
 /** What is open, for visitors without scripts. With them, panel.ts takes over from here. */
 interface Props { view?: string; preview: boolean }
@@ -54,14 +52,14 @@ const pieces = journal(preview);
   <div id="travel" aria-hidden="true"></div>
   <div class="view" data-view="journal" data-at="journal" data-title="Journal" hidden={view !== 'journal'}><Catalog base={base} pieces={pieces} /></div>
   {readable(preview) && <div class="view" data-view="reading" hidden={kind !== 'reading'}><Journal base={base} pieces={pieces} open={view?.replace('journal-', '')} /></div>}
-  <div class="view" data-view="about" data-at="about" data-title="About" hidden={view !== 'about'}><About /></div>
+  <div class="view" data-view="about" data-at="about" data-title="About" hidden={view !== 'about'}><About base={base} /></div>
   {work.map((entry) => <div class="view" data-view={`work-${entry.id}`} data-at={`work-${entry.id}`} data-title={entry.title} hidden={view !== `work-${entry.id}`}><Entry entry={entry} /></div>)}
 
   <footer>
-    <div data-only="work" hidden={kind !== 'work'}><Selector name="category" label="Category" options={categories} /></div>
+    <div data-only="work" hidden={kind !== 'work'}><Selector name="category" label="Category" options={filters} folds /></div>
     {readable(preview) && <div data-only="journal" hidden={kind !== 'journal'}><Selector name="topic" label="Topic" options={[{ id: 'all', name: 'All' }, ...topics.map((name) => ({ id: name.toLowerCase(), name }))]} /></div>}
     <p class="links" data-only="about" hidden={kind !== 'about'}>
-      <a class="draw" href="mailto:ribeiro8@bu.edu">Email</a><a class="draw" href="https://www.linkedin.com/in/dribeiro0/">LinkedIn</a><a class="draw" href="https://github.com/dribeiro0">GitHub</a>
+      <a class="draw" href={`mailto:${email}`}>Email</a><a class="draw" href="https://www.linkedin.com/in/dribeiro0/">LinkedIn</a><a class="draw" href="https://github.com/dribeiro0">GitHub</a>
     </p>
     <div class="steps" data-only="entry" hidden={kind !== 'entry'}>
       <button type="button" data-step="-1"><span class="draw">Previous</span></button><button type="button" data-step="1"><span class="draw">Next</span></button>
@@ -77,12 +75,10 @@ const pieces = journal(preview);
 
 <style is:global>
   /* Shared by everything in the panel */
-  #panel, #index.before { font: 500 0.75rem/1.6 'Inter Tight Variable', Helvetica, Arial, sans-serif; letter-spacing: 0.165em; text-transform: uppercase; }
+  #panel, #index.before { font: 500 0.75rem/1.6 var(--sans); letter-spacing: 0.165em; text-transform: uppercase; }
   #panel {
     --mute: color-mix(in srgb, var(--ink) 62%, var(--paper)); --hair: color-mix(in srgb, var(--ink) 16%, var(--paper));
     --gutter: clamp(1.25rem, 3.4vw, 3.5rem); --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94); --body: clamp(0.84rem, 0.95vw, 1rem);
-    /* For reading. A working choice: change it here */
-    --read: 'Source Serif 4 Variable', 'Iowan Old Style', Georgia, serif;
     /* Journal, after David's mockup: contents a quarter of the screen, the page just under half, a tenth between.
        --rise and --drop are how far down each begins, --tall the most the contents may take */
     --contents: max(16rem, 28.6%); --page: 53.2%; --in: 3.5%; --rise: 4.3vh; --drop: 13.2vh; --tall: 50vh; --side: clamp(1.35rem, 2.6vw, 3rem); --head: 5rem; --foot: 4.4rem;
@@ -123,7 +119,7 @@ const pieces = journal(preview);
 <style>
   #index {
     position: absolute; left: 50%; top: 13vh; translate: -50% -50%; min-width: 5.5rem; padding: 0.8rem 1.75rem 0.85rem;
-    font: 400 1rem/1.4 ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+    font: 400 1rem/1.4 var(--mono);
     border: 1px solid var(--ink); color: var(--ink); cursor: pointer;
     /* It fills from below, like a tide */
     text-decoration: none;

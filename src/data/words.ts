@@ -13,3 +13,6 @@ export const before: typeof now = {
   enter: 'cd c:\\dribeiro', enterLabel: 'cd c:\\dribeiro, enter the site',
   open: 'Index', openLabel: 'Index',
 };
+
+/** Where to write to. */
+export const email = 'ribeiro8@bu.edu';

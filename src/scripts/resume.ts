@@ -97,6 +97,7 @@ const open = async () => {
 const close = async () => {
   if (!wanted) return;
   wanted = false;
+  note_(false);
   const mine = ++turn, end = standing();
   if (end && !still.matches) {
     const halfway = 'moving' in card.dataset, { left: x, top: y, width: w, height: h } = body.getBoundingClientRect();
@@ -131,12 +132,24 @@ addEventListener('keydown', (event) => {
   event.preventDefault();
   // One step only: the panel under it must not hear the same key
   event.stopImmediatePropagation();
-  if (!event.repeat) leaveResume();
+  if (event.repeat) return;
+  if (noted()) { note_(false); if (more.contains(document.activeElement)) asked.focus({ preventScroll: true }); } else leaveResume();
 }, true);
+// The small note beside the download
+const asked = card.querySelector<HTMLButtonElement>('.about-it')!, more = card.querySelector<HTMLElement>('.more')!;
+const noted = () => asked.getAttribute('aria-expanded') === 'true';
+const note_ = (on: boolean) => asked.setAttribute('aria-expanded', String(on));
+asked.addEventListener('click', () => note_(!noted()));
+// A press anywhere else only closes the note
+let closing = false;
+card.addEventListener('pointerdown', (event) => { closing = noted() && !more.contains(event.target as Node) && !asked.contains(event.target as Node); if (closing) note_(false); }, true);
+// Or when the keyboard moves on past it, either way
+for (const part of [more, asked]) part.addEventListener('focusout', (event) => { const next = (event as FocusEvent).relatedTarget as Node | null; if (next && !more.contains(next) && next !== asked) note_(false); });
+
 // Pressing the scenery around it, when the press also began there
 let began = false;
 card.addEventListener('pointerdown', (event) => { began = event.target === card; });
-card.addEventListener('click', (event) => { if (began && event.target === card) leaveResume(); });
+card.addEventListener('click', (event) => { if (began && !closing && event.target === card) leaveResume(); });
 
 // Pointed at or reached by keyboard: a head start
 for (const link of document.querySelectorAll('a[data-resume]')) for (const kind of ['pointerenter', 'focus']) link.addEventListener(kind, () => { load(); }, { once: true });

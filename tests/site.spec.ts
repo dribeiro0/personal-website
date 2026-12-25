@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { inUse, published, type Filed } from '../src/data/categories';
 import { at, card, expect, link, nav, needsGraphics, ocean, panel, path, rise, sample, shown, test, without } from './kit';
 
 const row = (page: Page) => page.locator('.work li').evaluateAll((all) => all.map((one) => Math.round(parseFloat((one as HTMLElement).style.translate)) || 0));
@@ -129,7 +130,7 @@ test.describe('without scripts', () => {
   test('every page can be read and reached', async ({ page }) => {
     await page.goto('/');
     await page.locator('#index').click();
-    await expect(page.getByRole('heading', { name: 'I’m David Ribeiro' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'The best is still unwritten.' })).toBeVisible();
     await nav(page, 'work').click();
     await page.locator('.work a[href="/work/artemis"]').click();
     await expect(page.getByRole('heading', { name: 'Artemis' })).toBeVisible();
@@ -158,6 +159,7 @@ test.describe('the Journal, before it opens', () => {
     expect(Math.abs((await row(page))[2])).toBeLessThanOrEqual(40);
 
     await page.locator('[data-selector="mode"] [value="stack"]').click();
+    await page.locator('[data-selector="category"] .filter').click();
     await page.locator('[data-selector="category"] [value="hackathons"]').click();
     await nav(page, 'journal').click();
     await at(page, '/journal', 'journal');
@@ -201,7 +203,7 @@ test.describe('the Journal, before it opens', () => {
     await at(page, '/about', 'about');
     await page.waitForTimeout(900);
     const way = await page.evaluate(async () => {
-      const it = document.querySelector<HTMLElement>('#panel')!, words = document.querySelector<HTMLElement>('.soon .yet')!, all: { place: string; clear: number; below: boolean }[] = [];
+      const it = document.querySelector<HTMLElement>('#panel')!, words = document.querySelector<HTMLElement>('.soon .answer')!, all: { place: string; clear: number; below: boolean }[] = [];
       document.querySelector<HTMLElement>('[data-section="journal"]')!.click();
       const began = performance.now();
       while (performance.now() - began < 2200) {
@@ -405,6 +407,198 @@ test.describe('the Journal, before it opens', () => {
   });
 });
 
+test.describe('the introduction', () => {
+  const HEADING = 'The best is still unwritten.', CLOSING = 'I hope they document what I’m becoming.';
+  /** What can be seen of it now, and where everything stands. */
+  const look = (page: Page) => page.evaluate(() => {
+    const it = document.querySelector<HTMLElement>('.intro')!, clear = (one: Element) => Number(getComputedStyle(one).opacity);
+    const line = (name: string) => { const one = it.querySelector(name)!; return clear(one) && clear(one.parentElement!) ? (one.querySelector('.done') ?? one).textContent! : ''; };
+    return { heading: line('.command'), closing: line('.closing .words'), output: [...it.querySelectorAll('.output')].map((one) => clear(one) === 1), cursors: it.querySelectorAll('.cursor').length, boxes: [...it.children].map((one) => { const box = one.getBoundingClientRect(); return [box.top, box.width, box.height].map(Math.round).join(); }).join(' '), whole: it.textContent!.replace(/\s+/g, ' ').trim(), moving: it.getAnimations({ subtree: true }).length };
+  });
+  const complete = async (page: Page) => { const now = await look(page); expect([now.heading, now.closing, now.output, now.cursors]).toEqual([HEADING, CLOSING, [true, true], 0]); };
+
+  test('typed once, in order, without moving anything, and still afterwards', async ({ page }) => {
+    await page.goto('/');
+    const seen: Awaited<ReturnType<typeof look>>[] = [];
+    await page.locator('#index').click();
+    await expect(page.locator('#panel:modal:not(.moving)')).toBeVisible();
+    const began = Date.now();
+    do seen.push(await look(page)); while ((seen.at(-1)!.cursors || !seen.at(-1)!.closing) && Date.now() - began < 8000);
+    expect(Date.now() - began).toBeLessThan(5000);
+    // Letters only ever come, the text appears after the heading, and the last line after the text
+    for (const name of ['heading', 'closing'] as const) seen.slice(1).forEach((one, i) => expect(one[name].length).toBeGreaterThanOrEqual(seen[i][name].length));
+    for (const one of seen) {
+      if (one.output[0]) expect(one.heading).toBe(HEADING);
+      if (one.closing) expect(one.output).toEqual([true, true]);
+      expect(one.cursors).toBeLessThanOrEqual(1);
+      // All of it is there for a screen reader, at any moment
+      expect(one.whole).toBe(seen[0].whole);
+    }
+    expect(new Set(seen.map(({ heading }) => heading)).size).toBeGreaterThan(4);
+    expect(new Set(seen.map(({ boxes }) => boxes)).size).toBe(1);
+    await complete(page);
+    expect((await look(page)).moving).toBe(0);
+    await expect(page.getByRole('heading', { name: HEADING })).toBeVisible();
+    // Never again in this session: by section, day and night, the résumé, the window, or a reload
+    await nav(page, 'work').click();
+    await at(page, '/work', 'work');
+    await nav(page, 'about').click();
+    await at(page, '/about', 'about');
+    await complete(page);
+    await page.getByRole('button', { name: 'Switch to night' }).click();
+    await complete(page);
+    await page.setViewportSize({ width: 900, height: 700 });
+    await complete(page);
+    await link(page).click();
+    await page.waitForTimeout(1000);
+    await leave(page).click();
+    await at(page, '/about', 'about');
+    await complete(page);
+    await page.reload();
+    await at(page, '/about', 'about');
+    await complete(page);
+  });
+
+  for (const pause of [100, 700, 1300, 2000]) test(`left after ${pause} ms it is whole on return, and nothing waits for it`, async ({ page }) => {
+    await page.goto('/about');
+    await expect(page.locator('#panel:modal')).toBeVisible();
+    await page.waitForTimeout(pause);
+    await nav(page, 'work').click();
+    await at(page, '/work', 'work');
+    await nav(page, 'about').click();
+    await at(page, '/about', 'about');
+    await complete(page);
+    await page.waitForTimeout(1500);
+    await complete(page);
+  });
+
+  test('day and night can change meanwhile, and the résumé ends it', async ({ page }) => {
+    await page.goto('/about');
+    await expect(page.locator('#panel:modal')).toBeVisible();
+    await page.waitForTimeout(300);
+    const before = (await look(page)).heading.length;
+    await page.getByRole('button', { name: 'Switch to night' }).click();
+    expect((await look(page)).heading.length).toBeGreaterThanOrEqual(before);
+    await link(page).click();
+    await expect(card(page)).toBeVisible();
+    await leave(page).click();
+    await at(page, '/about', 'about');
+    await complete(page);
+  });
+
+  test('the arrow after the last line leads to Work, once the line is written', async ({ page }) => {
+    await page.goto('/about');
+    await expect(page.locator('#panel:modal')).toBeVisible();
+    const arrow = page.getByRole('link', { name: 'See my work' });
+    await expect(page.locator('.onward')).toBeHidden();
+    await expect(arrow).toBeVisible();
+    await complete(page);
+    await arrow.focus();
+    await page.keyboard.press('Enter');
+    await at(page, '/work', 'work');
+    await page.goBack();
+    await at(page, '/about', 'about');
+    await complete(page);
+    await arrow.click();
+    await at(page, '/work', 'work');
+  });
+
+  test('with reduced motion it is simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/about');
+    await expect(page.locator('#panel:modal')).toBeVisible();
+    await complete(page);
+  });
+});
+
+test.describe('the categories of Work', () => {
+  const ids = (entries: Filed[]) => inUse(entries).map(({ id }) => id);
+  const project: Filed = { in: ['projects'] }, both: Filed = { in: ['projects', 'hackathons'] };
+
+  test('a category is there exactly as long as something published belongs to it', () => {
+    expect(ids([])).toEqual(['all']);
+    expect(ids([project])).toEqual(['all', 'projects']);
+    // The first of its kind brings its category, in its place, and the last one takes it away
+    expect(ids([project, { in: ['accomplishments'] }])).toEqual(['all', 'projects', 'accomplishments']);
+    expect(ids([both, { in: ['certifications'] }, { in: ['research'] }])).toEqual(['all', 'projects', 'hackathons', 'research', 'certifications']);
+    expect(ids([both])).toEqual(['all', 'projects', 'hackathons']);
+    // Drafts count nowhere
+    expect(ids([project, { in: ['research'], draft: true }])).toEqual(['all', 'projects']);
+    expect(published([project, { in: ['research'], draft: true }])).toEqual([project]);
+  });
+
+  test('folded it shows the choice, unfolded all of them, by mouse and by keyboard', async ({ page }) => {
+    await page.goto('/work');
+    await at(page, '/work', 'work');
+    const filter = page.locator('[data-selector="category"] .filter'), options = page.locator('[data-selector="category"] button[value]');
+    const names = await options.evaluateAll((all) => all.map((one) => (one as HTMLButtonElement).value));
+    // None without entries: each one leads to something, and none is missing
+    const used = await page.locator('.work li').evaluateAll((all) => [...new Set(all.flatMap((one) => (one as HTMLElement).dataset.in!.split(' ')))]);
+    expect([...names].sort()).toEqual(['all', ...used].sort());
+    await expect(options.locator('.number')).toHaveText(names.map((_, i) => String(i + 1).padStart(2, '0')));
+    await expect(filter).toHaveAttribute('aria-expanded', 'false');
+    await expect(options.filter({ visible: true })).toHaveCount(1);
+    await filter.focus();
+    await page.keyboard.press('Enter');
+    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    await expect(options.filter({ visible: true })).toHaveCount(names.length);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    // Escape folds first, and leaves the section only the next time
+    await page.keyboard.press('Escape');
+    await expect(filter).toBeFocused();
+    await expect(options.filter({ visible: true })).toHaveCount(1);
+    // And it goes on working after a choice, and after a reload that keeps the choice
+    await page.keyboard.press('Enter');
+    await expect(options.filter({ visible: true })).toHaveCount(names.length);
+    await filter.click();
+    await expect(options.filter({ visible: true })).toHaveCount(1);
+    await page.reload();
+    await at(page, '/work', 'work');
+    await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await filter.click();
+    await expect(options.filter({ visible: true })).toHaveCount(names.length);
+    await options.first().click();
+    await expect(options.first()).toHaveAttribute('aria-pressed', 'true');
+    await filter.click();
+    await expect(options.filter({ visible: true })).toHaveCount(1);
+    await at(page, '/work', 'work');
+  });
+
+  for (const mode of ['gallery', 'grid', 'stack', 'timeline']) test(`every category in ${mode}, each entry once`, async ({ page }) => {
+    await page.goto('/work');
+    await at(page, '/work', 'work');
+    if (mode !== 'gallery') await page.locator(`[data-selector="mode"] [value="${mode}"]`).click();
+    await page.locator('[data-selector="category"] .filter').click();
+    for (const value of await page.locator('[data-selector="category"] button[value]').evaluateAll((all) => all.map((one) => (one as HTMLButtonElement).value).reverse())) {
+      await page.locator(`[data-selector="category"] [value="${value}"]`).click();
+      const seen = await page.locator('.work li').evaluateAll((all, value) => { const shown = all.filter((one) => !(one as HTMLElement).hidden) as HTMLElement[]; return { ids: shown.map((one) => one.querySelector<HTMLElement>('[data-to]')!.dataset.to!), right: shown.every((one) => value === 'all' || one.dataset.in!.split(' ').includes(value)), all: all.length }; }, value);
+      expect(seen.ids.length).toBeGreaterThan(0);
+      expect(new Set(seen.ids).size).toBe(seen.ids.length);
+      expect(seen.right).toBe(true);
+      if (value === 'all') expect(seen.ids.length).toBe(seen.all);
+    }
+  });
+
+  test('a choice that no longer exists falls back to All', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('category', 'accomplishments'));
+    await page.goto('/work');
+    await at(page, '/work', 'work');
+    await expect(page.locator('[data-selector="category"] [aria-pressed="true"]')).toHaveAttribute('value', 'all');
+    expect(await page.locator('.work li').evaluateAll((all) => all.some((one) => (one as HTMLElement).hidden))).toBe(false);
+  });
+
+  test('every cover is square, present and loaded', async ({ page }) => {
+    await page.goto('/work');
+    await at(page, '/work', 'work');
+    await page.locator('[data-selector="mode"] [value="stack"]').click();
+    const images = await page.locator('.work li').evaluateAll(async (all) => Promise.all(all.map(async (one) => { const it = one.querySelector('img'); if (!it) return 'none'; it.loading = 'eager'; await it.decode(); return it.naturalWidth === it.naturalHeight ? 'square' : 'other'; })));
+    expect(new Set(images)).toEqual(new Set(['square']));
+  });
+});
+
 test.describe('what the public site contains', () => {
   const files = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap((one) => (one.isDirectory() ? files(join(folder, one.name)) : [join(folder, one.name)]));
   test('nothing of the Journal but its announcement', () => {
@@ -446,6 +640,7 @@ test.describe('the résumé', () => {
     await page.goto('/work');
     await at(page, '/work', 'work');
     await page.locator('[data-selector="mode"] [value="stack"]').click();
+    await page.locator('[data-selector="category"] .filter').click();
     await page.locator('[data-selector="category"] [value="hackathons"]').click();
     await page.waitForTimeout(900);
     await link(page).click();
@@ -592,13 +787,55 @@ test.describe('the résumé', () => {
       expect(mine).toBe(theirs);
       await expect(page.locator('#resume .paper')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     }
-    await expect(page.locator('#resume .controls > :visible')).toHaveText([/Close/, /Download PDF/]);
+    await expect(page.locator('#resume .controls > :is(a, button):visible')).toHaveText([/Close/, '', /Download PDF/]);
     const paper = (await page.locator('#resume .paper').boundingBox())!, bar = (await page.locator('#resume .controls').boundingBox())!;
     expect(bar.y).toBeGreaterThan(paper.y + paper.height);
     await expect(page.locator('#resume .paper')).toBeFocused();
     const reached: string[] = [];
     for (let n = 0; n < 4; n++) { await page.keyboard.press('Tab'); reached.push(await page.evaluate(() => document.activeElement!.textContent!.trim())); }
-    expect(reached.join()).toMatch(/Close,Download PDF/);
+    expect(reached.join()).toMatch(/Close,,Download PDF/);
+  });
+
+  for (const [width, height] of [[1440, 900], [390, 844], [667, 375]]) test(`the note beside the download, at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/resume');
+    await shown(page);
+    const icon = page.getByRole('button', { name: 'About this résumé' }), note = page.locator('#about-resume');
+    const places = () => page.locator('#resume :is(.paper, .leave, .save, .about-it, .card)').evaluateAll((all) => all.map((one) => { const box = one.getBoundingClientRect(); return [box.x, box.y, box.width, box.height].map(Math.round).join(); }));
+    const before = await places();
+    await expect(note).toBeHidden();
+    await icon.click();
+    await expect(note).toBeVisible();
+    await expect(note).toHaveCSS('opacity', '1');
+    await expect(note).toContainText('This résumé has been adapted for public viewing. For a full copy or other professional inquiries, please contact me via email.');
+    await expect(note.getByRole('link')).toHaveAttribute('href', /^mailto:.+@/);
+    // Nothing makes way for it, and all of it is on the screen
+    expect(await places()).toEqual(before);
+    const box = (await note.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    await icon.click();
+    await expect(note).toBeHidden();
+    // A press beside it closes only the note, also outside the card
+    for (const [x, y] of [[width / 2, 60], [2, height / 2]]) {
+      await icon.click();
+      await page.mouse.click(x, y);
+      await expect(note).toBeHidden();
+      await expect(card(page)).toBeVisible();
+    }
+    // By keyboard: open, on to the address, and Escape takes one step at a time
+    await icon.focus();
+    await page.keyboard.press('Enter');
+    await expect(icon).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Tab');
+    await expect(note.getByRole('link')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(note).toBeHidden();
+    await expect(icon).toBeFocused();
+    await page.keyboard.press('Escape');
+    await ocean(page);
   });
 
   test('large enough to read, and it scrolls by wheel and by key', async ({ page }) => {
@@ -687,7 +924,7 @@ test.describe('the résumé', () => {
 });
 
 test.describe('on very low screens, such as a page zoomed to 200%', () => {
-  for (const [width, height] of [[683, 384], [667, 375], [320, 256]]) for (const [address, words] of [['/about', '.about .note'], ['/work', '.work li:first-child .title'], ['/work/artemis', '.facts'], ['/journal', '.answer']]) {
+  for (const [width, height] of [[683, 384], [667, 375], [320, 256]]) for (const [address, words] of [['/about', '.about .note'], ['/work', '.work li:first-child .title'], ['/work/artemis', '.facts > :last-child'], ['/journal', '.answer']]) {
     test(`${address} can be read at ${width} by ${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto(address);

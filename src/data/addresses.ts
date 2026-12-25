@@ -5,7 +5,7 @@ import { work } from './work';
 
 export interface Page { /** What is open: a section, an entry or the résumé. Nothing at the front door. */ view?: string; title?: string; description: string; /** Part of the private preview. */ preview: boolean }
 
-const about = 'David Ribeiro is a computer science student at Boston University, interested in building technology, exploring ideas and creating opportunities.';
+const about = 'David Ribeiro studies computer science at Boston University and scouts talent at Proto Boston. Software engineering, cybersecurity and award-winning hackathon projects.';
 const pages = (preview: boolean): Record<string, Page> => ({
   '': { description: about, preview },
   about: { view: 'about', title: 'About', description: about, preview },

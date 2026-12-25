@@ -40,16 +40,15 @@ const keys = (piece: Piece) => piece.topics.map((topic) => topic.toLowerCase()).
     {/* The heading says it in plain words. This is typed by journal.ts */}
     <div class="shell" aria-hidden="true">
       <p><span class="prompt">dribeiro@ocean:~$</span> <span class="typed">cd journal</span><span class="cursor"></span><span class="rest"></span></p>
-      <p class="answer">cd: journal: No such file or directory <span class="yet">yet</span><span class="cursor"></span></p>
+      <p class="answer">Coming soon.<span class="cursor"></span></p>
     </div>
   </div>
 )}
 
 <style>
   .soon { display: grid; place-items: center; height: 100%; padding: 0 var(--gutter); }
-  .shell { font: 400 clamp(0.78rem, 1.75vw, 1.7rem)/1.8 ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace; letter-spacing: 0; text-transform: none; }
+  .shell { font: 400 clamp(0.78rem, 1.75vw, 1.7rem)/1.8 var(--mono); letter-spacing: 0; text-transform: none; }
   .prompt { color: var(--mute); }
-  .yet { font-size: 0.72em; color: var(--mute); }
   /* Takes no room, so nothing shifts while it moves */
   .cursor { position: relative; }
   .cursor::after { content: ''; position: absolute; left: 0.12em; bottom: 0; width: 0.55em; height: 1.05em; background: currentColor; animation: blink 1.2s steps(1) 4; }
@@ -79,6 +78,7 @@ const keys = (piece: Piece) => piece.topics.map((topic) => topic.toLowerCase()).
   li { border-top: 1px solid var(--hair); }
   li a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.75rem; padding: 0.6rem 0; }
   .name { font: 400 clamp(1.05rem, 1.3vw, 1.3rem)/1.35 var(--read); letter-spacing: 0; text-transform: none; }
+  li time, .month h3 span + span { font-family: var(--mono); }
   li time, .kind { color: var(--mute); letter-spacing: 0.02em; text-transform: none; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
   #pieces:not(:global(.unseen)) { margin-top: 1rem; color: var(--mute); }
 

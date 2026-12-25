@@ -1,5 +1,6 @@
 /** The Work collection: two selectors that know nothing about each other, and four layouts. */
 import { float } from './float';
+import { finish, introduce } from './intro';
 import { enterJournal } from './journal';
 import { createGallery } from './gallery';
 import { forget, restore, row } from './keep';
@@ -48,10 +49,9 @@ const scatter = () => {
   const cell = { w: box.width / columns, h: small.matches ? 190 : box.height / rows };
   list.forEach((entry, i) => {
     const id = entries.indexOf(entry) + 1;
-    const shape = Math.min(Math.max(Number(entry.dataset.shape), 0.62), 1.6);
     // Leave room below for the name
-    const w = Math.min(cell.w * 0.94, 420, Math.min(cell.h - 48, 360) * shape) * (0.8 + 0.2 * chance(id, 1));
-    const h = w / shape;
+    const w = Math.min(cell.w * 0.86, 420, Math.min(cell.h - 48, 360)) * (0.8 + 0.2 * chance(id, 1));
+    const h = w;
     const column = i % columns, row = Math.floor(i / columns);
     // A short last row spreads out over the full width
     const wide = box.width / (row === rows - 1 ? list.length - row * columns : columns);
@@ -160,7 +160,7 @@ addEventListener('keydown', (event) => {
 
 /** The words of a view, in the order they should arrive. */
 const speak = (view: HTMLElement, delay: number) => {
-  const title = view.querySelector<HTMLElement>('h2:not(.unseen)');
+  const title = view.querySelector<HTMLElement>('h2:not(.unseen, .command)');
   if (title) rise(letters(title), { delay, step: 24 });
   rise(view.querySelectorAll('.line'), { delay: delay + 220, step: 45 });
   fade(view.querySelectorAll('.rule'), { delay: delay + 160, duration: 700 });
@@ -169,6 +169,8 @@ const speak = (view: HTMLElement, delay: number) => {
 let carried: Box | undefined;
 let floating = 0;
 onSwap((from, to) => {
+  // Left halfway, it is whole when one returns
+  if (from === 'about') finish();
   clearTimeout(floating);
   float();
   // Just before the old view goes: remember where the image being opened or closed is
@@ -183,10 +185,11 @@ onSwap((from, to) => {
 // The first view after a reload is found as it was left
 onArrive((from, to, there) => { arrived(from, to, there); restore(); if (from) forget(); });
 const arrived = (from: string | undefined, to: string, there: boolean) => {
+  if (to === 'about') introduce();
   const view = viewOf(to);
   // Once the words have come up, they lie on the water
   if (to !== 'work' && !(to.startsWith('journal') && view.dataset.view !== 'journal') && !still.matches) floating = window.setTimeout(() => {
-    const lines = [...view.querySelectorAll<HTMLElement>('h2:not(.unseen), .floats')].flatMap((line) => [...letters(line)]);
+    const lines = [...view.querySelectorAll<HTMLElement>('h2:not(.unseen, .command), .floats')].flatMap((line) => [...letters(line)]);
     float([...lines, ...view.querySelectorAll<HTMLElement>('#days li, .week li, dt, dd, .summary')]);
   }, 1250);
   if (to === 'work') {

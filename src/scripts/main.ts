@@ -155,7 +155,7 @@ canvas.addEventListener('webglcontextrestored', () => { view = createScene(canva
 onRoute((now_) => {
   if (!now_.view || warmed) return;
   warmed = true;
-  setTimeout(() => { view?.prepare(); document.fonts.load('1em "Source Serif 4 Variable"').catch(() => {}); }, 700);
+  setTimeout(() => { view?.prepare(); document.fonts.load('1em "IBM Plex Serif"').catch(() => {}); }, 700);
   setTimeout(() => { if (!depth()) view?.warm(now); }, 2400);
 });
 document.addEventListener('appearance', () => { if (still.matches) { now.night = now.algae = dark(); redraw(); } });

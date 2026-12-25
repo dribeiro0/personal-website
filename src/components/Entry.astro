@@ -5,7 +5,7 @@ import { kindsOf, yearOf, type Entry } from '../data/work';
 interface Props { entry: Entry }
 const { entry } = Astro.props;
 // What is not written yet is left out
-const told = ([['Problem', entry.problem], ['My contribution', entry.contribution], ['Approach', entry.approach], ['Outcome', entry.outcome]] as const).filter(([, text]) => text);
+const told = ([['Problem', entry.problem], ['My contribution', entry.contribution], ['Approach', entry.approach], ['Outcome', entry.outcome], ['Status', entry.status]] as const).filter(([, text]) => text);
 ---
 <article>
   <div class="frame" data-id={entry.id}><Picture entry={entry} sizes="(max-width: 760px) 90vw, 50vw" /></div>
@@ -17,30 +17,36 @@ const told = ([['Problem', entry.problem], ['My contribution', entry.contributio
   </div>
   <dl class="facts">
     <div class="line"><dt>Category</dt><dd>{kindsOf(entry)}</dd></div>
-    <div class="line"><dt>Year</dt><dd>{yearOf(entry)}</dd></div>
-    {entry.links && <div class="line"><dt>{entry.links.length > 1 ? 'Links' : 'Link'}</dt>{entry.links.map(({ name, href }) => <dd><a href={href}><span class="draw">{name}</span> <span class="arrow" aria-hidden="true"></span></a></dd>)}</div>}
+    <div class="line"><dt>Year</dt><dd class="when">{yearOf(entry)}</dd></div>
+    {entry.links && <div class="line where"><dt>{entry.links.length > 1 ? 'Links' : 'Link'}</dt>{entry.links.map(({ name, href }) => <dd><a href={href}><span class="draw">{name}</span> <span class="arrow" aria-hidden="true"></span></a></dd>)}</div>}
   </dl>
 </article>
 
 <style>
-  article { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 clamp(1.5rem, 4vw, 4rem); height: 100%; padding: 1.25rem var(--gutter) 0.75rem; }
-  .frame { min-height: 0; overflow: hidden; }
-  .story { overflow: auto; scrollbar-width: none; container-type: inline-size; }
-  h2 { font-weight: 700; font-size: clamp(1.9rem, 13.4cqi, 5.5rem); line-height: 1; text-transform: uppercase; }
+  article { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, auto) minmax(0, 1fr); gap: 0 clamp(1.75rem, 5vw, 5.5rem); height: 100%; padding: 1.25rem var(--gutter) 0.75rem; }
+  /* The cover whole, as large as there is room for */
+  .frame { min-height: 0; max-width: 100%; max-height: 100%; aspect-ratio: 1; overflow: hidden; }
+  /* Fades out where it goes on, and shows that it scrolls */
+  .story { overflow: auto; padding-bottom: 1.5rem; scrollbar-width: thin; scrollbar-color: var(--hair) transparent; mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent); container-type: inline-size; }
+  h2 { font-weight: 700; font-size: clamp(1.9rem, 11cqi, 4.4rem); line-height: 1; text-transform: uppercase; }
   h2:focus { outline: none; }
-  .summary { max-width: 26rem; margin-top: 1.5rem; }
-  hr { max-width: 26rem; margin: 1.5rem 0 0; border: 0; border-top: 1px solid var(--hair); }
-  .summary, dd { font-size: var(--body); font-weight: 400; line-height: 1.4; letter-spacing: 0.04em; }
-  .story dl { max-width: 26rem; }
-  dt { margin-top: 1.5rem; font-weight: 700; }
-  dd { margin-top: 0.4rem; }
+  .summary { max-width: 34rem; margin-top: 1.25rem; }
+  hr { max-width: 34rem; margin: 1.4rem 0 0; border: 0; border-top: 1px solid var(--hair); }
+  /* Set like the words in About: sentences are for reading, capitals for labels */
+  .summary, dd { font-size: clamp(0.94rem, 1.05vw, 1.1rem); font-weight: 400; line-height: 1.5; letter-spacing: 0; text-transform: none; text-wrap: pretty; }
+  .story dl { max-width: 34rem; }
+  dt { margin-top: 1.15rem; font-weight: 700; }
+  dd { margin-top: 0.3rem; }
+  .facts .where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; }
+  .facts .where dt { flex-basis: 100%; }
+  .facts dd.when { font-family: var(--mono); }
   .facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--hair); }
   .facts dt { margin: 0; }
   @media (max-width: 760px), (hover: none) { .facts a { display: inline-block; padding: 0.6rem 0; } }
   @media (max-width: 760px), (max-height: 560px) {
     article { display: block; overflow: auto; scrollbar-width: none; }
-    .frame { height: 14rem; margin-bottom: 1.5rem; }
-    .story { overflow: visible; }
+    .frame { width: min(100%, 22rem); margin-bottom: 1.5rem; }
+    .story { overflow: visible; padding-bottom: 0; mask-image: none; }
     .facts { grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
   }
 </style>

@@ -1,11 +1,15 @@
 ---
 // Introduction on the left, this month on the right. The month is filled in by work.ts.
+interface Props { base: string }
+const { base } = Astro.props;
 const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 ---
 <div class="about">
   <div class="intro">
-    <h2 tabindex="-1">I’m David Ribeiro</h2>
-    <p class="line floats">A computer science student at Boston University, interested in building technology, exploring ideas and creating opportunities.</p>
+    <h2 class="command" tabindex="-1">The best is still unwritten.</h2>
+    <p class="output">I study computer science at Boston University and scout talent at Proto Boston, where I find student builders and connect them with opportunities.</p>
+    <p class="output">On the technical side, my work spans software engineering and cybersecurity. I’ve built award-winning hackathon projects, earned my CompTIA Security+ certification, and am currently working on honeypot research.</p>
+    <p class="closing"><span class="words">I hope they document what I’m becoming.</span><a class="onward" href={`${base}/work`} aria-label="See my work"><span aria-hidden="true">→</span></a></p>
   </div>
   <section aria-labelledby="month">
     <h3 id="month" class="line">Calendar</h3>
@@ -17,12 +21,28 @@ const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 <style>
   .about { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 6vw, 7rem); height: 100%; padding: 0.5rem var(--gutter); }
-  h2 { font-weight: 700; font-size: clamp(2.5rem, 6.4vw, 7.5rem); line-height: 0.95; text-transform: uppercase; letter-spacing: 0.02em; }
-  h2:focus { outline: none; }
-  .intro p { max-width: 30rem; margin-top: 1.75rem; font-size: var(--body); font-weight: 400; line-height: 1.4; letter-spacing: 0.04em; }
+  /* Monospace for the technical side, as in the two commands, and Newsreader for the personal one */
+  .command, .closing { font-family: var(--mono); font-weight: 500; letter-spacing: -0.01em; text-transform: none; }
+  .command { font-size: clamp(1.5rem, 1.95vw, 2.125rem); line-height: 1.25; letter-spacing: -0.025em; }
+  .command:focus { outline: none; }
+  .output { max-width: 33rem; margin-top: 0.95rem; font: 400 clamp(1.0625rem, 1.28vw, 1.1875rem)/1.5 'Newsreader', var(--read); letter-spacing: 0; text-transform: none; text-wrap: pretty; }
+  .command + .output { margin-top: 1.6rem; }
+  .closing { margin-top: 1.7rem; font-size: clamp(0.8125rem, 0.98vw, 0.9375rem); line-height: 1.5; }
+
+  /* On to what there is so far. Large enough for a finger, without taking the room */
+  .onward { display: inline-block; margin: -0.8rem -0.6rem -0.8rem 0; padding: 0.8rem 0.6rem; font-family: var(--sans); }
+  .onward span { display: inline-block; transition: translate 0.45s var(--ease); }
+  @media (hover: hover) { .onward:hover span { translate: 0.3rem 0; } }
+  .intro[data-typing] .onward { visibility: hidden; }
+
+  /* While it is typed. See intro.ts */
+  .intro :global(.rest), [data-typing='0'] .output, [data-typing='1'] .output ~ .output, [data-typing]:not([data-typing='closing']) .closing { opacity: 0; }
+  /* Takes no room, so the line stays as it will be */
+  .intro :global(.cursor) { position: relative; }
+  .intro :global(.cursor)::after { content: ''; position: absolute; left: 0.08em; bottom: 0.02em; width: 0.5em; height: 1.02em; background: currentColor; opacity: 0.75; }
   section { padding-left: clamp(1.5rem, 4vw, 4rem); border-left: 1px solid var(--hair); }
   h3 { font: inherit; font-weight: 700; }
-  ol { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0; list-style: none; text-align: center; font-variant-numeric: tabular-nums; }
+  ol { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0; list-style: none; text-align: center; font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .week { margin-top: 1.25rem; color: var(--mute); }
   li, #days :global(li) { padding: clamp(0.4rem, 1.35vh, 0.9rem) 0; letter-spacing: 0; }
   #days :global(li:first-child) { grid-column-start: var(--first); }
@@ -30,6 +50,8 @@ const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   .note { margin-top: 1rem; color: var(--mute); }
   /* A low window: the days move closer, and what still doesn't fit scrolls */
   @media (max-height: 740px) { .about { align-items: safe center; overflow: auto; scrollbar-width: none; } li, #days :global(li) { padding-block: 0.12rem; } .week { margin-top: 0.6rem; } .note { margin-top: 0.5rem; } }
+  /* The line and its arrow stay together on a phone */
+  @media (max-width: 760px) { .closing { font-size: 0.75rem; } .onward { padding-left: 0.4rem; } }
   @media (max-width: 760px), (max-height: 560px) {
     .about { display: block; overflow: auto; scrollbar-width: none; padding-top: 1.5rem; }
     section { margin-top: 2rem; padding: 1.5rem 0 0; border-left: 0; border-top: 1px solid var(--hair); }

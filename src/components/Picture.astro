@@ -6,7 +6,7 @@ interface Props { entry: Entry; sizes: string }
 const { entry, sizes } = Astro.props;
 ---
 {entry.image
-  ? <Image src={entry.image} alt="" widths={[400, 800, entry.image.width]} sizes={sizes} style={`object-position:${entry.focus ?? '50% 50%'}`} draggable="false" />
+  ? <Image src={entry.image} alt="" widths={[400, 800, entry.image.width]} sizes={sizes} draggable="false" />
   : <span class="plate" aria-hidden="true">{entry.title}</span>}
 
 <style>

@@ -5,15 +5,24 @@ interface Props {
   name: string;
   label: string;
   options: readonly { id: string; name: string }[];
+  /** Folded up behind an icon until it is asked for: only the chosen one shows. */
+  folds?: boolean;
 }
-const { name, label, options } = Astro.props;
+const { name, label, options, folds } = Astro.props;
 ---
-<div class="selector" role="group" aria-label={label} data-selector={name}>
-  {options.map((option, i) => (
-    <button type="button" value={option.id} aria-pressed={i === 0 ? 'true' : 'false'}>
-      <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-      <span class="fold"><span class="name"><span class="in"><span class="dash" aria-hidden="true">— </span>{option.name}</span></span></span>
+<div class:list={['selector', { folds }]} role="group" aria-label={label} data-selector={name}>
+  {folds && (
+    <button class="filter" type="button" aria-expanded="false" aria-label={`${label}: show all`}>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 4h14" /><path d="M1 12h14" /><circle cx="5" cy="4" r="2" /><circle cx="11" cy="12" r="2" /></svg>
     </button>
+  )}
+  {options.map((option, i) => (
+    <span class="slot" style={`--i:${i}`}>
+      <button type="button" value={option.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+        <span class="number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+        <span class="fold"><span class="name"><span class="in"><span class="dash" aria-hidden="true">— </span>{option.name}</span></span></span>
+      </button>
+    </span>
   ))}
 </div>
 
@@ -22,6 +31,8 @@ const { name, label, options } = Astro.props;
   button { display: flex; flex: none; padding: 0.75rem 0.5rem; opacity: var(--faint, 0.62); transition: opacity 0.4s var(--ease); }
   button:hover, button:focus-visible, button[aria-pressed='true'] { opacity: 1; }
   button[aria-pressed='true'] { font-weight: 700; }
+
+  .number { font-family: var(--mono); font-weight: 500; letter-spacing: 0.06em; }
 
   /* The name unfolds to the right, so the option under the pointer never moves away from it */
   .fold { display: inline-grid; grid-template-columns: 0fr; transition: grid-template-columns 0.45s var(--ease); }
@@ -33,6 +44,22 @@ const { name, label, options } = Astro.props;
   .dash { font-weight: 400; opacity: 0.6; }
   button[aria-pressed='true'] .fold, button:focus-visible .fold, .shown .fold { grid-template-columns: 1fr; }
 
+  /* Folded: the icon, and what is chosen. Unfolding, the others come out one after another */
+  .folds .filter { align-items: center; padding-right: 0.65rem; opacity: 1; }
+  .filter circle { fill: var(--paper); transition: transform 0.45s var(--ease); }
+  .filter[aria-expanded='true'] circle:first-of-type { transform: translateX(6px); }
+  .filter[aria-expanded='true'] circle:last-of-type { transform: translateX(-6px); }
+  @media (hover: hover) {
+    .filter[aria-expanded='false']:hover circle:first-of-type { transform: translateX(2px); }
+    .filter[aria-expanded='false']:hover circle:last-of-type { transform: translateX(-2px); }
+  }
+  .slot { display: grid; grid-template-columns: 1fr; flex: none; }
+  .slot > button { min-width: 0; }
+  .folds .slot { transition: grid-template-columns 0.45s var(--ease), opacity 0.35s var(--ease), visibility 0s; transition-delay: calc(var(--i) * 28ms); }
+  .folds:not(.unfolded) .slot:not(:has([aria-pressed='true'])) { grid-template-columns: 0fr; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 0.3s; }
+  .folds .slot > button { overflow: hidden; padding-inline: 0; }
+  .folds .slot > button::before, .folds .slot > button::after { content: ''; width: 0.5rem; flex: none; }
+
   /* Nothing to hover with, or no room for names that unfold: show them all */
   @media (hover: none), (max-width: 1240px) {
     .selector { overflow-x: auto; scrollbar-width: none; letter-spacing: 0.1em; }
@@ -42,5 +69,5 @@ const { name, label, options } = Astro.props;
   }
   /* Fades out where it goes on, to show that it scrolls */
   @media (max-width: 760px), (max-height: 560px) { .selector { padding-right: 1.5rem; mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent); } }
-  @media (prefers-reduced-motion: reduce) { .fold, .in, button { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .fold, .in, button, .slot, .filter circle { transition: none !important; } }
 </style>

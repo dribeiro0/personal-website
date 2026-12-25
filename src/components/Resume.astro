@@ -1,6 +1,7 @@
 ---
 // The résumé: a solid card with the document on it, and two controls underneath. Nothing else.
 import { resume } from '../data/resume';
+import { email } from '../data/words';
 interface Props { /** For visitors without scripts. */ open: boolean; home: string }
 const { open, home } = Astro.props;
 ---
@@ -17,6 +18,13 @@ const { open, home } = Astro.props;
   <div class="controls">
     <button class="leave" type="button"><span class="to" aria-hidden="true">←</span> <span class="draw">Close</span></button>
     <noscript><a href={home}>Close</a></noscript>
+    <button class="about-it" type="button" aria-expanded="false" aria-controls="about-resume" aria-label="About this résumé">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.75" /><path d="M8 7.25v4M8 4.4v1.2" /></svg>
+    </button>
+    <div id="about-resume" class="more" role="group" aria-label="About this résumé">
+      <p>This résumé has been adapted for public viewing. For a full copy or other professional inquiries, please contact me via email.</p>
+      <a href={`mailto:${email}`}><span class="draw">{email}</span></a>
+    </div>
     <a class="save" href={resume.file} download={resume.name}><span class="draw">Download PDF</span> <span class="down" aria-hidden="true">↓</span></a>
   </div>
   </div>
@@ -35,7 +43,7 @@ const { open, home } = Astro.props;
     margin: auto; padding: var(--edge) var(--side) 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--paper)); overflow: hidden;
     /* The same paper as Work and About */
     background: var(--paper); color: var(--ink);
-    font: 500 0.75rem/1.6 'Inter Tight Variable', Helvetica, Arial, sans-serif; letter-spacing: 0.165em;
+    font: 500 0.75rem/1.6 var(--sans); letter-spacing: 0.165em;
   }
   .cut, .edge { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
   .cut { background: var(--paper); }
@@ -87,6 +95,21 @@ const { open, home } = Astro.props;
   .controls { border-top: 1px solid color-mix(in srgb, var(--ink) 12%, var(--paper)); margin-top: var(--gap, 1.1rem); display: flex; justify-content: space-between; align-items: center; }
   .controls > * { display: inline-flex; align-items: center; gap: 0.4em; min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; letter-spacing: inherit; text-transform: uppercase; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .controls noscript a { color: inherit; }
+  .controls { position: relative; }
+  .controls .leave, .controls noscript { margin-right: auto; }
+  .controls .about-it { justify-content: center; min-width: 2.75rem; margin-right: 0.25rem; }
+  .about-it svg { transition: opacity 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+  @media (hover: hover) { .about-it:not(:hover, [aria-expanded='true']) svg { opacity: 0.62; } }
+  :global(html:not(.js)) .about-it, :global(html:not(.js)) .more { display: none; }
+  /* A small note over the edge of the document. It takes no room, so nothing makes way for it */
+  .controls .more {
+    position: absolute; right: 0; bottom: calc(100% - 0.35rem); display: block; width: min(19.5rem, 100%); min-height: 0; padding: 1rem 1.1rem 1.05rem; cursor: auto;
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--paper)); background: var(--paper); color: var(--ink); box-shadow: 0 0.35rem 1.4rem rgb(8 28 44 / 0.12);
+    font: 400 0.875rem/1.5 var(--sans); letter-spacing: 0; text-transform: none;
+    opacity: 0; translate: 0 4px; visibility: hidden; transition: opacity 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), translate 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), visibility 0s 0.2s;
+  }
+  .about-it[aria-expanded='true'] ~ .more { opacity: 1; translate: 0 0; visibility: visible; transition-delay: 0s; }
+  .more a { display: inline-block; margin-top: 0.55rem; padding: 0.2rem 0; font-weight: 600; text-decoration: none; }
   .controls > [hidden] { display: none; }
   .controls > :active { opacity: 0.6; }
 
