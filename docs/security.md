@@ -12,7 +12,8 @@ and what stands against it, is in the [threat model](threat-model.md).
 
 ## Privacy
 
-- The site itself sets no cookies, has no analytics and, apart from the form below, loads nothing from other companies. The browser keeps a few
+- The site itself sets no cookies. Cloudflare, its host, counts visits with a script of its own that uses none either. Apart from that and the form
+  below nothing is loaded from other companies. The browser keeps a few
   settings, such as day or night, and does not send them anywhere
 - The newsletter is the exception. The address someone types goes to the Worker, which passes it to beehiiv and keeps
   nothing, neither in storage nor in logs. Cloudflare's Turnstile checks that a person is there. It is asked for only when

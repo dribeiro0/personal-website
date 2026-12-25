@@ -64,7 +64,7 @@ Likelihood and impact are judgements: low, medium, high.
 
 | Threat | Likelihood | Impact | In place | Left to do |
 |---|---|---|---|---|
-| **Script injection (XSS)** | Low | Medium | No input reaches the page as HTML. The security policy allows the site's own scripts, three small ones by their hash, and Turnstile from Cloudflare. See [the review](#review-of-the-browser-code) | Nothing |
+| **Script injection (XSS)** | Low | Medium | No input reaches the page as HTML. The security policy allows the site's own scripts, three small ones by their hash, and two from Cloudflare: Turnstile, and the counter of visits. See [the review](#review-of-the-browser-code) | Nothing |
 | **Unsafe content in entries** | Low | Medium | Content is written by David and escaped by Astro. The schemas refuse scripts and unknown link types, and the PDF viewer takes only web, mail and phone links | Nothing |
 | **Misuse of the newsletter address** | High | Low | Ten tries a minute for each visitor, small requests only, own origin only, Turnstile checked by the server, plain answers: [newsletter](newsletter.md#abuse). Not deployed | One rate limiting rule in Cloudflare as a second fence. The free plan stops at its limit and cannot cost anything |
 | **Subscription bombing**: signing up others | High | Medium | Turnstile and the limit slow it, confirmation by email keeps the list clean, and the answer is the same whether an address is known or not. One confirmation can still reach a stranger | Try it on staging with own addresses |

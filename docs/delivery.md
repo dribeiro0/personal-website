@@ -85,10 +85,13 @@ and `preload` is close to permanent: neither without David's word.
 **The Content-Security-Policy** and the hashes in it have their own test. Everything comes from the site itself. Styles may
 be written inline, because images in Work carry their crop as a `style`.
 
-**Three settings of the domain would break the site** and are checked after each release. *Web Analytics* is
-switched on by itself on the free plan and puts a script into every page, which the policy blocks. *Email Address Obfuscation* is on
+**Two settings of the domain would break the site** and are checked after each release. *Email Address Obfuscation* is on
 by default and rewrites every page with an address on it, with a script the policy blocks. *Always Use HTTPS* is
 off by default.
+
+**Visits are counted** by Cloudflare's *Web Analytics*, without cookies. Cloudflare adds its script to pages on the way to a browser, on every host of
+the domain, so it is not in the built files, and the check after a release, which is no browser, gets the pages as they were built. The
+security policy allows that one script. It reports to the site's own address, below `/cdn-cgi/`.
 
 ## Configuration of a build
 
