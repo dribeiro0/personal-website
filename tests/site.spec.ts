@@ -7,13 +7,11 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { inUse, published, type Filed } from '../src/data/categories';
 import { at, card, expect, link, nav, needsGraphics, ocean, panel, path, rise, sample, shown, test, without } from './kit';
+import { resume as approved } from '../tools/release/approved.mjs';
 import { publicPort } from './ports.mjs';
 
 const row = (page: Page) => page.locator('.work li').evaluateAll((all) => all.map((one) => Math.round(parseFloat((one as HTMLElement).style.translate)) || 0));
 const leave = (page: Page) => page.getByRole('button', { name: 'Close' }).and(page.locator('#resume *'));
-
-/** Another résumé is published only with David's approval, and then this changes with it: `sha256sum public/resume.pdf`. */
-const approved = '45488295563e777dedf7bed5b5fb30d4d5c9b92ab96504dc43eb945ad330c88b';
 
 test.describe('addresses', () => {
   test('ls opens About, every section has its address, and Back undoes each step', async ({ page }) => {

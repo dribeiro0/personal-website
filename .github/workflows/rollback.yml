@@ -1,0 +1,104 @@
+name: Rollback
+
+# By hand only. Puts back a version that Release made earlier: its number is on that run's page,
+# and in Cloudflare under the Worker's Deployments. See docs/runbook.md.
+run-name: ${{ inputs.target }}, ${{ inputs.part }}, back to ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where
+        type: choice
+        options: [staging, production]
+        required: true
+      part:
+        description: What. They have separate versions, so one at a time, the site first
+        type: choice
+        options: [site, newsletter]
+        required: true
+      version:
+        description: The version to go back to
+        required: true
+
+permissions: {}
+
+jobs:
+  back:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.target }}
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: deploy-${{ inputs.target }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ inputs.target }}
+      PART: ${{ inputs.part }}
+      VERSION: ${{ inputs.version }}
+      PARTS: ${{ inputs.part }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      PROTECTED: ${{ inputs.target == 'staging' || vars.LAUNCHED != 'true' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Who, and from where
+        run: node tools/release/gate.mjs who
+
+      - name: Are the credentials there
+        env:
+          TOKEN: ${{ (inputs.target == 'production' && secrets.CLOUDFLARE_PRODUCTION_TOKEN != '') || (inputs.target == 'staging' && secrets.CLOUDFLARE_STAGING_TOKEN != '') }}
+        run: |
+          [ "$TOKEN" = true ] || { echo "::error::The secret CLOUDFLARE_${TARGET^^}_TOKEN is missing. Go back in Cloudflare's dashboard instead: docs/runbook.md"; exit 1; }
+
+      - name: Where is it
+        id: config
+        run: node tools/release/config.mjs "$TARGET"
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install from the lockfile
+        run: npm ci --ignore-scripts
+
+      - name: Which files are in that version
+        id: known
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ inputs.target == 'production' && secrets.CLOUDFLARE_PRODUCTION_TOKEN || inputs.target == 'staging' && secrets.CLOUDFLARE_STAGING_TOKEN || '' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node tools/release/deploy.mjs describe "$TARGET" "$PART" "$VERSION"
+
+      - name: Go back
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ inputs.target == 'production' && secrets.CLOUDFLARE_PRODUCTION_TOKEN || inputs.target == 'staging' && secrets.CLOUDFLARE_STAGING_TOKEN || '' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node tools/release/deploy.mjs back "$TARGET" "$PART" "$VERSION"
+
+      # Only to compare. They are kept for 60 days, and going back must not depend on them
+      - name: Get those files, if they are still kept
+        if: inputs.part == 'site'
+        id: files
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+          run-id: ${{ steps.known.outputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: Look at what is served now
+        env:
+          URL: ${{ steps.config.outputs.url }}
+          NEWSLETTER: ${{ inputs.part == 'newsletter' }}
+          FILES: ${{ steps.files.outcome == 'success' && 'release' || '' }}
+          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+        run: node tools/release/smoke.mjs "$URL" ${FILES:+"$FILES"}

@@ -32,13 +32,21 @@ Delete any section that does not apply.
 
 **Not tested:** <!-- browsers, devices, cases. Always fill this in. -->
 
-## Accessibility, performance, security
+## Accessibility and performance
 
-<!-- Keyboard, focus, contrast, reduced motion. Page weight, drawing cost. Dependencies, permissions, input. -->
+<!-- Keyboard, focus, contrast, reduced motion. Page weight, drawing cost. -->
+
+## Security considerations
+
+<!-- Dependencies, permissions, input, secrets, what becomes public. "None" with a reason is an answer. -->
 
 ## Known limitations
 
 <!-- What remains, and the issue that tracks it. -->
+
+## Rollback
+
+<!-- How to undo it once it is merged or released: revert, Rollback workflow, settings that have to be put back by hand. -->
 
 ## Screenshots
 
