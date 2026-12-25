@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), self = 'tests/unit/public.test.ts';
 const git = (...args: string[]) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
-/** The only repositories that may have the folder. A name that is not known here counts as public. */
-const PRIVATE = /(^|[/:])dribeiro0\/personal-website(-admin)?(\.git)?$/;
+/** The only repository that may have the folder. Any other name counts as public, `personal-website` too: the private one had that name before. */
+const PRIVATE = /(^|[/:])dribeiro0\/personal-website-admin(\.git)?$/;
 const here = process.env.GITHUB_REPOSITORY || git('remote', 'get-url', 'origin');
 
 const tracked = git('ls-files', '-z').split('\0').filter((name) => name && existsSync(join(root, name)));
@@ -38,7 +38,7 @@ test('every link in the documents leads to a file that is public', () => {
 });
 
 test('nothing names the issues, commits or branches of the private repository', () => {
-  for (const { name, text } of words) assert.doesNotMatch(text, /github\.com\/dribeiro0\/personal-website(-admin)?(\/|\b(?!-))/, name);
+  for (const { name, text } of words) assert.doesNotMatch(text, /github\.com\/dribeiro0\/personal-website-(admin|public)\b/, name);
   // Numbers mean something else once the public repository has issues of its own
   if (tracked.length > outside.length) for (const { name, text } of words) assert.doesNotMatch(text, name.endsWith('.md') && pages.some((one) => one.name === name) ? /(^|[\s([])#\d+\b/m : /\b(issue|PR|pull request) #\d/i, name);
 });

@@ -25,3 +25,6 @@ Nothing was added, dated differently or made up. Comments in older commits may n
 
 Pull requests, their reviews and single commits stayed in the private repository, as did branches with earlier designs.
 A few things named in the documents can therefore not be looked up here.
+
+Until shortly before the launch the private repository had the name that this one has now. Links to `personal-website` from that time
+meant the private one.
