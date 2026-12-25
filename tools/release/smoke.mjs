@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { resume } from './approved.mjs';
 import { manifestOf, sha256 } from './artifact.mjs';
-import { run, started, stopIf } from './say.mjs';
+import { hide, run, started, stopIf } from './say.mjs';
 
 /** The rules of a _headers file, for one path. Later rules are added to earlier ones, as the host does it. */
 export const headersFor = (text, path) => {
@@ -113,7 +113,7 @@ export const patiently = async (work, { times = 6, pause = 10_000 } = {}) => {
   for (let left = times; ; left--) {
     const problems = await work();
     if (!problems.length || left <= 1) return problems;
-    console.log(`${problems.length} not as expected, first: ${problems[0]}. Looking again in ${pause / 1000} seconds.`);
+    console.log(`${problems.length} not as expected, first: ${hide(problems[0])}. Looking again in ${pause / 1000} seconds.`);
     await wait(pause);
   }
 };
