@@ -5,8 +5,8 @@ People can sign up below the first words of the Journal. A small Worker takes th
 does the Worker. Why it is built this way is in [decision 0001](decisions/0001-public-and-private-apart.md) and
 [decision 0003](decisions/0003-newsletter-behind-an-interface.md).
 
-**State on 25 December 2026:** built and tested with stand-ins. Not deployed, and never tried against beehiiv or a real
-Turnstile widget. What is missing is in [Setting it up](#setting-it-up).
+**State on 25 December 2026:** built and tested with stand-ins. Not deployed, and never tried against beehiiv. The two
+Turnstile widgets exist, and the page knows their public keys. What is missing is in [Setting it up](#setting-it-up).
 
 ```mermaid
 flowchart LR

@@ -12,7 +12,7 @@ What has to be there, in this order:
 | | What | Where | Goes to |
 |---|---|---|---|
 | 1 | Two-factor sign-in, recovery codes kept safe | Cloudflare and GitHub | A password manager |
-| 2 | **Access before the first Worker**: a Zero Trust organization on the Free plan, then *Protect all Workers*, *All traffic*, only members of the account | *Workers & Pages* | |
+| 2 | **Access before the first Worker**: a Zero Trust organization on the Free plan, then an application for each hostname, without a path, that lets in only the owner. Or *Protect all Workers*, *All traffic* | *Zero Trust > Access controls*, or *Workers & Pages* | |
 | 3 | A service token `release-check`, let in with a policy of the kind **Service Auth** | *Zero Trust > Access controls* | Secrets `ACCESS_CLIENT_ID`, `ACCESS_CLIENT_SECRET` |
 | 4 | *Always Use HTTPS* on. *Email Address Obfuscation* off: it would rewrite the pages. *Web Analytics* disabled: it is on by itself and adds a script. *Bot Fight Mode* and *AI Labyrinth* off | The domain | |
 | 5 | A Turnstile widget for each hostname | *Turnstile* | Site keys: `workers/newsletter/src/shared.ts`. Secret keys: below |

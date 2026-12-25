@@ -11,12 +11,14 @@ export interface Subscription { email: string; source: Source }
 export const TEST_KEY = '1x00000000000000000000AA';
 /**
  * Turnstile's site key for each host. The same files are served to staging and production, so the browser chooses.
- * A host that is not here says that signing up is not possible yet. Add one with its HOSTNAMES in wrangler.jsonc:
- *   'd-ribeiro.com': '0x...',
+ * A host that is not here says that signing up is not possible yet. Its HOSTNAMES in wrangler.jsonc has to name it too.
+ * These keys are public. Each works only on its own host, and the secret that belongs to it is only in Cloudflare.
  */
 const siteKeys: Partial<Record<string, string>> = {
   localhost: TEST_KEY,
   '127.0.0.1': TEST_KEY,
+  'staging.d-ribeiro.com': '0x4AAAAAAHBdGnRhEsuLqWoy',
+  'd-ribeiro.com': '0x4AAAAAAHBdHXQbqgjUvaxC',
 };
 export const hosts = Object.keys(siteKeys);
 export const siteKeyFor = (host: string) => (Object.hasOwn(siteKeys, host) ? siteKeys[host] : undefined);
