@@ -186,7 +186,9 @@ In `src/scripts/`:
 | `form.ts` | The outline of a card, whole or cut in two |
 | `depth.ts`, `course.ts` | Crossing between the two waters, and what the light does meanwhile |
 | `main.ts` | Entrance timing, animation loop, night and algae timing |
-| `graphics.ts` | Whether there is a graphics card to draw with |
+| `graphics.ts` | Whether there is a graphics card to draw with, and whether asking about its work would stop the page |
+| `far.ts`, `scene-worker.ts` | Where the ocean is drawn: on the page, or in a worker where the page would stop |
+| `flow.ts` | Whether what moves by itself moves, and the control for it |
 | `scene.ts`, `shaders.ts` | The ocean above |
 | `deep.ts`, `deep-shaders.ts`, `coral.ts`, `fish.ts` | The water below, and what lives there |
 | `water.ts`, `water-shaders.ts` | Light on the Journal's cards, and the drawn images |
@@ -211,7 +213,11 @@ During development, `/?replay&at=0.4` holds the entrance at 0.4 seconds, and `/?
 
 - Low screens, such as a phone on its side or a page zoomed to 200%: the whole card scrolls.
 - System colours: nothing painted covers them.
-- Reduced motion: the entrance becomes a half-second fade, the panel simply appears, and the scene
+- **A control in the corner of the scenery** pauses whatever moves by itself: both waters, birds, fish, light, algae, grain, the drifting row
+  and the names. The choice is kept in `localStorage`. What somebody asks for still moves: diving, opening, the change to night, ripples under the
+  pointer. It meets WCAG 2.2.2. It lies in the browser's top layer, because what is behind an open dialog cannot be pressed. Where the
+  card leaves no room for it, nothing moves by itself either.
+- Reduced motion: that control is gone, as nothing moves by itself. The entrance becomes a half-second fade, the panel simply appears, and the scene
   stays still. Images and words in the panel are in place at once, without transitions.
 - No graphics card, or one so slow that the page would crawl: treated like no WebGL2.
 - No WebGL2: the entrance is skipped, a plain gradient stands in for the scene and the interface
@@ -229,10 +235,12 @@ notes are in [security.md](security.md).
 - The scene keeps drawing behind the open panel and the résumé. On one laptop with Intel Arc graphics at double
   density that keeps the graphics card about 24% busy. The birds are worked out for every pixel, which is the
   largest saving left. Phones and battery use have not been measured.
-- On the very first visit the scenery takes about 3 seconds to compile. A gradient stands in meanwhile.
+- On the very first visit the scenery takes about 2 to 4 seconds to compile. A gradient stands in meanwhile, and the page can be used. In
+  Firefox a worker draws the ocean, because there the page would stop until it is compiled (1.6 to 2 seconds before, about 0.16 now).
 - If the browser takes away the canvas under the images in Work, plain images stay until the next visit.
 - Printing `/resume` prints the card around it. Download the PDF to print it.
-- Not tested on a real phone, in Safari or Firefox, or with a screen reader. Secondary text in
+- Tested by the owner on phones, by hand. Chrome, Firefox and WebKit by machine, on Windows. Not tested in Safari on a Mac or with a
+  screen reader. Secondary text in
   the panel measures 5.5 to 1 by day and 6.4 by night, and the resting Timeline names, which are
   large and bold, 3.9 and 4.9.
 - The page is marked `noindex` on purpose and has no public address yet. Canonical links, the share image,

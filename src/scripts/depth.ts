@@ -27,6 +27,8 @@ let waiting: { side: boolean; done: (there: boolean) => void } | undefined;
 
 export const depth = () => at;
 /** Whether the water in sight is the one below. */
+/** On the way, up or down. */
+export const crossing = () => moving;
 export const isBelow = () => at >= DARK;
 /** On the way to the other side, and not in the dark yet: what is in sight is about to go. */
 export const leavingSight = () => moving && Boolean(goal) !== isBelow();

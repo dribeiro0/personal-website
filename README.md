@@ -14,8 +14,8 @@ On staging, behind a sign-in, and not public yet: see the [roadmap](ROADMAP.md).
   Its catalog and reading view exist in a private preview with sample entries.
 - **Direction:** ocean, cool blue and white, a short entrance. The professional part above the
   water, the personal part below it.
-- **Tested** in Chrome, and with a second look in Firefox and WebKit. **Not yet** on a real phone, in Safari or with a
-  screen reader.
+- **Tested** in Chrome, Firefox and WebKit by machine, and on phones by hand. **Not yet** in Safari on a Mac or with a screen
+  reader.
 
 ## Stack
 
