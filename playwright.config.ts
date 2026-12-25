@@ -7,6 +7,8 @@ const site = `http://localhost:${publicPort}`;
 /** Runs against the built site, in the Chrome that is already installed. Build first. */
 export default defineConfig({
   testDir: 'tests',
+  // The unit tests have a runner of their own
+  testMatch: '*.spec.ts',
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
   timeout: 60_000,

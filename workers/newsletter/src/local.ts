@@ -3,5 +3,5 @@ import { answer, type Limiter } from './handler.ts';
 import { pretendNewsletter, pretendVerify } from './pretend.ts';
 
 export default {
-  fetch: (request: Request, { LIMITER }: { LIMITER: Limiter }) => answer(request, { hosts: ['localhost', '127.0.0.1'], limiter: LIMITER, verify: pretendVerify, newsletter: pretendNewsletter }),
+  fetch: (request: Request, { LIMITER, MAILBOX }: { LIMITER: Limiter; MAILBOX: Limiter }) => answer(request, { hosts: ['localhost', '127.0.0.1'], limiter: LIMITER, mailbox: MAILBOX, verify: pretendVerify, newsletter: pretendNewsletter }),
 };

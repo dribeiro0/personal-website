@@ -164,15 +164,25 @@ onRoute((now) => {
   setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => { load(); }), 1200);
 });
 
-// A narrow screen shows the page small. Tapping twice brings it closer, and twice again returns
+// A narrow screen, or a browser zoomed far in, shows the page small. Pressing twice brings it closer, and twice again returns
 let tapped = { time: 0, x: 0, y: 0 };
 paper.addEventListener('pointerup', (event) => {
-  if (event.pointerType !== 'touch') return;
+  if (event.button) return;
   const again = event.timeStamp - tapped.time < 320 && Math.hypot(event.clientX - tapped.x, event.clientY - tapped.y) < 30;
   tapped = { time: again ? 0 : event.timeStamp, x: event.clientX, y: event.clientY };
   if (!again || card.dataset.state !== 'shown') return;
-  const box = pages.getBoundingClientRect(), x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
-  paper.classList.toggle('near');
+  closer(!paper.classList.contains('near'), event.clientX, event.clientY);
+});
+/** The place under the finger stays where it is. */
+const closer = (near: boolean, left: number, top: number) => {
+  const box = pages.getBoundingClientRect(), x = (left - box.left) / box.width, y = (top - box.top) / box.height;
+  paper.classList.toggle('near', near);
   const now = pages.getBoundingClientRect(), frame = paper.getBoundingClientRect();
-  paper.scrollTo(x * now.width - (event.clientX - frame.left), y * now.height - (event.clientY - frame.top));
+  paper.scrollTo(x * now.width - (left - frame.left), y * now.height - (top - frame.top));
+};
+// The same with + and -
+addEventListener('keydown', (event) => {
+  if (!card.open || card.dataset.state !== 'shown' || event.ctrlKey || event.metaKey || event.altKey || !['+', '=', '-'].includes(event.key)) return;
+  const { left, top } = paper.getBoundingClientRect();
+  closer(event.key !== '-', left, top);
 });

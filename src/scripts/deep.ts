@@ -107,8 +107,14 @@ export const createDeep = (gl: WebGL2RenderingContext, canvas: HTMLCanvasElement
     if (side !== grown) { grow(side); grown = side; }
     gl.activeTexture(gl.TEXTURE0);
   };
-  /** False when this browser cannot draw it. */
-  const able = () => { if (good === undefined) { prepare(); good = Object.values(programs!).every((one) => one.ready()); } return good; };
+  /** Asks without waiting for the answer. The first question begins the work. */
+  const state = () => {
+    prepare();
+    if (good === undefined && Object.values(programs!).every((one) => one.done())) good = Object.values(programs!).every((one) => one.ready());
+    return good === undefined ? 'waiting' as const : good ? 'good' as const : 'bad' as const;
+  };
+  /** Known to be impossible in this browser. Asks nothing. */
+  const failed = () => good === false;
 
   const drawSea = (now: Below) => {
     const { sea: it } = programs!;
@@ -146,9 +152,7 @@ export const createDeep = (gl: WebGL2RenderingContext, canvas: HTMLCanvasElement
     gl.uniform4fv(it.at('uSwim'), fish.swims);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  /** Everything that happens only once, done while nobody is waiting: coral, textures, a first picture. */
-  const warm = (now: Below) => { if (able()) { fit(); drawSea(now); } };
-  /** Whether able() can answer at once. */
-  const done = () => { prepare(); return Object.values(programs!).every((one) => one.done()); };
-  return { prepare, able, done, warm, draw };
+  /** Everything that happens only once, done while nobody is waiting: coral, textures, a first picture. False when it is too soon. */
+  const warm = (now: Below) => { const is = state(); if (is === 'good') { fit(); drawSea(now); } return is !== 'waiting'; };
+  return { prepare, state, failed, warm, draw };
 };

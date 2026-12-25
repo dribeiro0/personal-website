@@ -79,3 +79,8 @@ What each file does is in the [architecture](docs/architecture.md#files).
 - [Contributing](CONTRIBUTING.md): the development workflow
 - [Roadmap](ROADMAP.md)
 - [About this history](docs/history.md): this repository was made from a private one
+
+## Using this
+
+The code is here to be read. There is no license yet, so all rights are reserved: please ask before reusing it. Fonts and
+software of others keep [their own licenses](public/licenses.txt).

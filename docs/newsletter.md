@@ -71,7 +71,7 @@ Exactly these three fields. `source` is one of the list in `shared.ts`. At most 
 | 405 | `{"error":"method"}` | Anything but POST. `Allow: POST` |
 | 413 | `{"error":"size"}` | Too large, whether or not it says so |
 | 415 | `{"error":"type"}` | Not `application/json` |
-| 429 | `{"error":"busy"}` | Too many tries. `Retry-After: 60` |
+| 429 | `{"error":"busy"}` | Too many tries, from one place or for one mailbox. `Retry-After: 60` |
 | 503 | `{"error":"unavailable"}` | Turnstile or beehiiv is down or odd, or a setting is missing |
 
 There is nothing else: no list, export, sending, admin or health page. No CORS headers, so no other site can read an answer.
@@ -199,7 +199,7 @@ With the owner's own addresses. These are the things only the real services can 
 - [ ] No welcome email, neither before nor after
 - [ ] Answers for a new, a pending, an active and an unsubscribed address are all 202
 - [ ] An unsubscribed address stays unsubscribed, and gets no email
-- [ ] Whether a pending address gets a second email, and how soon
+- [ ] Whether a pending address gets a second email, and how soon. The same for `name+1@` and other spellings
 - [ ] The unsubscribe link in an email works with one press
 - [ ] The confirmation email arrives in Gmail and Outlook, not in spam, and shows the right sender, reply-to and postal address
 - [ ] An export holds the dates of signing up and confirming
@@ -244,8 +244,8 @@ further rights, and the notice offers everyone the same: seeing, correcting and 
 
 | What someone tries | What stops it |
 |---|---|
-| A script that signs up thousands | Turnstile for each try, ten tries a minute for each IP, and the WAF rule |
-| Signing up somebody else | They get one email that they can ignore, and nothing after that |
+| A script that signs up thousands | Turnstile for each try, ten tries a minute for each IP, two for each mailbox, and the WAF rule |
+| Signing up somebody else | They get an email that they can ignore. Spellings of one mailbox are counted together, two a minute. Over hours somebody patient could still cause a few, unless beehiiv holds them back: one of the checks on staging |
 | Finding out who is subscribed | The same answer for everyone. See [what is left](#what-a-stranger-can-still-learn) |
 | Using the form from another site | Origin, Sec-Fetch-Site, and the host inside the token |
 | Using up beehiiv's limit, [30 requests a minute](https://developers.beehiiv.com/welcome/rate-limiting) on the free plan | Only slowed down: from many IPs, with many solved challenges, it would stop sign-ups for that time |

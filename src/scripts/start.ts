@@ -6,4 +6,7 @@ import './name';
 import './resume';
 import { start } from './route';
 
+declare global { interface Window { begun?: boolean } }
+// Site.astro looks for this once everything is loaded
+window.begun = true;
 start();

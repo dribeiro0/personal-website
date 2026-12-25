@@ -6,6 +6,7 @@
  *   node tools/release/config.mjs staging    before a deploy: it also leads to a real place, printed for the next step
  */
 import { existsSync, readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { output, run, started, stopIf } from './say.mjs';
 import { placeholder, siteFrom } from './site.mjs';
 
@@ -17,12 +18,26 @@ export const parse = (text) => JSON.parse(text
   .replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, quoted) => quoted ?? '')
   .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, quoted) => quoted ?? ''));
 
+/** Every setting there may be. A new one is added here on purpose, in a reviewed change. */
+const KEYS = {
+  site: { top: ['$schema', 'name', 'compatibility_date', 'assets', 'workers_dev', 'preview_urls', 'env'], env: ['name', 'workers_dev', 'preview_urls', 'routes'] },
+  newsletter: { top: ['$schema', 'name', 'main', 'compatibility_date', 'workers_dev', 'preview_urls', 'send_metrics', 'observability', 'env'], env: ['name', 'workers_dev', 'preview_urls', 'routes', 'vars', 'secrets', 'ratelimits'] },
+};
+/** What has to be exactly so: only the build is served, the real Worker runs, and no visitor's IP is logged. */
+const EXACT = {
+  site: { assets: { directory: './dist', html_handling: 'drop-trailing-slash', not_found_handling: '404-page' } },
+  newsletter: { main: 'src/index.ts', observability: { logs: { enabled: true, invocation_logs: false }, traces: { enabled: false } } },
+};
+const MOST = { LIMITER: 10, MAILBOX: 2 };
 const routesOf = (config) => (config.routes ?? (config.route ? [config.route] : [])).map((one) => (typeof one === 'string' ? { pattern: one } : one));
 const hostOf = (route) => route.pattern.replace(/^https?:\/\//, '').split('/')[0];
 
 /** What is unsafe in a configuration, whether or not it is ready to be used. */
 export const unsafe = (part, config) => {
   const problems = [];
+  const known = (where, one, keys) => { for (const key of Object.keys(one)) if (!keys.includes(key)) problems.push(`${where} sets ${key}, which nobody has looked at. If it belongs there, add it in tools/release/config.mjs`); };
+  known('The top', config, KEYS[part].top);
+  for (const [key, value] of Object.entries(EXACT[part])) if (!isDeepStrictEqual(config[key], value)) problems.push(`${key} has to be ${JSON.stringify(value)}`);
   const look = (where, one) => {
     // A build command would run beside the token of a deploy
     for (const key of ['build', 'route', 'account_id', 'triggers']) if (one[key] !== undefined) problems.push(`${where} sets ${key}, which is not used here`);
@@ -37,6 +52,13 @@ export const unsafe = (part, config) => {
     const one = config.env?.[target];
     if (!one) { problems.push(`There is no ${target}`); continue; }
     look(target, one);
+    known(target, one, KEYS[part].env);
+    if (part === 'newsletter') {
+      const [route, ...more] = routesOf(one);
+      if (!route || more.length || one.vars?.HOSTNAMES !== hostOf(route)) problems.push(`${target} needs one route, and HOSTNAMES has to name its host and nothing else`);
+      const limits = Object.fromEntries((one.ratelimits ?? []).map(({ name, simple }) => [name, simple]));
+      for (const [name, most] of Object.entries(MOST)) if (!(limits[name]?.limit >= 1 && limits[name].limit <= most && limits[name].period === 60)) problems.push(`${target} has no ${name} of at most ${most} a minute`);
+    }
     names.push(one.name);
     if (one.preview_urls !== undefined && one.preview_urls !== false) problems.push(`${target} opens addresses for single versions`);
     if (one.workers_dev) problems.push(`${target} opens an address on workers.dev`);

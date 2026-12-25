@@ -26,6 +26,10 @@ let phase: 'closed' | 'opening' | 'open' | 'closing' = 'closed';
 let view = '', laid = '';
 /** The last view above the water. */
 let surface = 'about';
+/** Whether the last press was by mouse or finger. Safari would else draw a ring where nobody asked for one. */
+let pointed = false;
+addEventListener('pointerdown', () => { pointed = true; }, true);
+addEventListener('keydown', () => { pointed = false; }, true);
 export const current = () => view;
 /** Whether the résumé lies over the panel. The panel waits as it is, and takes no keys. */
 export const covered = () => resume.matches(':modal');
@@ -189,7 +193,7 @@ const open = async (next: string, straight: boolean) => {
   // Closed again before it was open
   if (phase !== 'opening') return;
   panel.classList.remove('moving');
-  (straight ? viewOf(view)!.querySelector<HTMLElement>('h2') : sections.find((button) => button.hasAttribute('aria-current')))?.focus({ preventScroll: true });
+  (straight ? viewOf(view)!.querySelector<HTMLElement>('h2') : sections.find((button) => button.hasAttribute('aria-current')))?.focus({ preventScroll: true, ...(pointed && { focusVisible: false }) } as FocusOptions);
   phase = 'open';
   if (mine !== turn) return;
   // The window may have changed meanwhile

@@ -84,8 +84,8 @@ back into it.
   with a way back.
 - The **résumé** is a card of its own over whatever is open.
 - The **Journal** is [below the water](design/below-the-water.md), and for now only [announced](design/journal.md).
-- The look is small tracked
-  capitals, hairlines, no boxes, images in black and white until pointed at. The code is our own.
+- The look is small tracked capitals, hairlines, no boxes, images in black and white until pointed at. Layout,
+  motion and code are our own.
 - Type: **IBM Plex**, chosen by David on 25 December 2026. Sans for everything, Mono for commands, dates and
   numbers, Serif for the Journal. In About the heading and the last line are Mono, and the text is **Newsreader**. Free under the Open Font License, served with the site
   (`public/licenses.txt`), and set by three variables in `global.css`: `--sans`, `--mono` and `--read`.
@@ -261,7 +261,7 @@ Things that must be kept in step by hand. None is a problem today.
 | PDF.js for the résumé | Browsers' own viewers bring their own controls, and phones often show nothing. Loaded only when needed |
 | Content in checked files, no database | [Decision 0002](decisions/0002-content-in-checked-files.md) |
 | No GSAP | The browser's own animation is enough |
-| No images in the scene | Photographs looked soft, and references are not licensed for use |
+| No images in the scene | Photographs looked soft, and drawing them leaves nothing to license |
 
 ## Not built
 

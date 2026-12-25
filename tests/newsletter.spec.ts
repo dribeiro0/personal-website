@@ -35,9 +35,12 @@ const button = (page: Page) => page.getByRole('button', { name: 'Subscribe' });
 const told = (page: Page) => page.locator('.told');
 /** To the Journal, until the shell has answered. */
 const journal = async (page: Page) => { await page.goto('/journal'); await at(page, '/journal', 'journal'); await expect(field(page)).toBeVisible(); };
-/** The two lines are where they were before there was a form. */
+/** The two lines and the form together are in the middle. */
 const inTheMiddle = async (page: Page) => {
-  const middle = await page.evaluate(() => ['.shell', '[data-view="journal"]'].map((name) => { const { left, top, width, height } = document.querySelector(name)!.getBoundingClientRect(); return [left + width / 2, top + height / 2]; }));
+  const middle = await page.evaluate(() => {
+    const [shell, form, view] = ['.shell', '.signup', '[data-view="journal"]'].map((name) => document.querySelector(name)!.getBoundingClientRect());
+    return [[shell.left + shell.width / 2, (shell.top + form.bottom) / 2], [view.left + view.width / 2, view.top + view.height / 2]];
+  });
   for (const n of [0, 1]) expect(Math.abs(middle[0][n] - middle[1][n])).toBeLessThan(1);
 };
 const widgets = (page: Page) => page.evaluate(() => (window as unknown as { widgets: Record<string, string>[] }).widgets);
@@ -67,6 +70,12 @@ test('it waits for the shell to answer, and leaves the two lines where they are'
   expect(new Set(seen.map(({ clear }) => clear)).size).toBeGreaterThan(10);
   expect(new Set(seen.map(({ top }) => top)).size).toBe(1);
   await inTheMiddle(page);
+  // Nor does the answer move them
+  const before = await page.locator('.answer').boundingBox();
+  await field(page).fill('ana@example.com');
+  await page.keyboard.press('Enter');
+  await expect(told(page)).toContainText('Almost there');
+  expect(await page.locator('.answer').boundingBox()).toEqual(before);
 });
 
 test('signing up, by keyboard alone', async ({ page }) => {
@@ -230,7 +239,8 @@ for (const [width, height] of [[1440, 900], [1000, 700], [1024, 600], [640, 400]
     // The form lies neither over the two lines nor over the way out
     const [answer, lead, note, out] = await Promise.all(['.answer', '.signup .lead', '.signup .note', '#panel .rise'].map((name) => page.locator(name).boundingBox()));
     expect(lead!.y).toBeGreaterThanOrEqual(answer!.y + answer!.height - 1);
-    // Where a low window has no room below the lines, they make some
+    // Apart from the two lines
+    expect(lead!.y - answer!.y - answer!.height).toBeGreaterThanOrEqual(24);
     if (height > 600) { await inTheMiddle(page); expect(note!.y + note!.height).toBeLessThanOrEqual(out!.y); }
     for (const one of [field(page), button(page), page.getByRole('link', { name: 'Privacy' })]) { await one.scrollIntoViewIfNeeded(); await expect(one).toBeInViewport({ ratio: 0.95 }); }
     // Phones zoom in on anything smaller, and fingers need room

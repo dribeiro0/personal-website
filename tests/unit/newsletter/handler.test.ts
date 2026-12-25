@@ -1,7 +1,7 @@
 /** The contract of the one address: what gets in, what does not, and what a stranger can learn. */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { addressIn, answer, callerOf } from '../../../workers/newsletter/src/handler.ts';
+import { addressIn, answer, callerOf, mailboxOf } from '../../../workers/newsletter/src/handler.ts';
 import { ADDRESS, EMAIL, HOST, IP, TOKEN, ask, good, listen, parts } from './kit.ts';
 
 let log: string[];
@@ -115,4 +115,19 @@ test('the log never holds an address, a token, an IP or what was sent', async ()
   await answer(ask(), undefined);
   assert.equal(log.length, 9);
   for (const line of log) assert.match(line, /^\{"at":"newsletter","what":"[a-z_]+","status":\d{3}\}$/);
+});
+
+test('one mailbox under many spellings is counted as one, by its hash, and only after the challenge', async () => {
+  const keys: string[] = [], { calls, all } = parts({ mailbox: { limit: async ({ key }) => ({ success: keys.push(key) <= 2 }) } });
+  const answers = [];
+  for (const email of ['v.ictim@gmail.com', 'VICTIM+1@gmail.com', 'victim@googlemail.com']) answers.push((await answer(ask({ ...good, email }), all)).status);
+  assert.deepEqual(answers, [202, 202, 429]);
+  assert.equal(new Set(keys).size, 1);
+  assert.match(keys[0], /^[0-9a-f]{64}$/);
+  assert.equal(calls.filter((one) => !Array.isArray(one)).length, 2);
+  // Dots mean something elsewhere
+  assert.notEqual(await mailboxOf('a.b@example.com'), await mailboxOf('ab@example.com'));
+  keys.length = 0;
+  await answer(ask(), { ...all, verify: async () => 'refused' });
+  assert.deepEqual(keys, []);
 });

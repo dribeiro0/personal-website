@@ -93,7 +93,7 @@ An event is put here on purpose. This is never a copy of a personal calendar.
 
 1. Write the file, named after its slug. Copy one that is there.
 2. Put pictures in `src/assets/work` or `src/assets/journal`, named after the slug: `artemis.webp`, `artemis-map.webp`.
-   Remove metadata first. Add a line to [assets.md](assets.md): where it is from, and whether it may be shown.
+   Remove metadata and colour profiles first. Add a line to [assets.md](assets.md): where it is from, and whether it may be shown.
 3. `npm run test:unit`, then `npm run build`. The first also fails if the file is not laid out as the tool would do it,
    or if a picture of Work is used by nothing.
 

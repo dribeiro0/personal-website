@@ -8,7 +8,7 @@ import { turnstile } from '../../../workers/newsletter/src/turnstile.ts';
 import { EMAIL, HOST, IP, TOKEN, ask, good, internet, listen, type Sent } from './kit.ts';
 
 const SECRET = 'secret-of-turnstile', KEY = 'key-of-beehiiv', PUBLICATION = 'pub_00000000-0000-0000-0000-000000000000';
-const env: Env = { HOSTNAMES: `other.example, ${HOST}`, LIMITER: { limit: async () => ({ success: true }) }, TURNSTILE_SECRET: SECRET, BEEHIIV_API_KEY: KEY, BEEHIIV_PUBLICATION_ID: PUBLICATION };
+const env: Env = { HOSTNAMES: `other.example, ${HOST}`, LIMITER: { limit: async () => ({ success: true }) }, MAILBOX: { limit: async () => ({ success: true }) }, TURNSTILE_SECRET: SECRET, BEEHIIV_API_KEY: KEY, BEEHIIV_PUBLICATION_ID: PUBLICATION };
 const passed = { success: true, hostname: HOST, action: 'subscribe', challenge_ts: '2026-12-25T00:00:00Z', 'error-codes': [] };
 const kept = (status: string) => Response.json({ data: { id: 'sub_1', email: EMAIL, status } });
 const atTurnstile = ({ url }: Sent) => url.startsWith('https://challenges.cloudflare.com/');

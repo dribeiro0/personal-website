@@ -19,6 +19,7 @@ export const parts = (changes: Partial<Parts> = {}) => {
     all: {
       hosts: [HOST],
       limiter: { limit: async () => ({ success: true }) },
+      mailbox: { limit: async () => ({ success: true }) },
       verify: async (...asked) => { calls.push(asked); return 'passed'; },
       newsletter: { subscribe: async (asked) => { calls.push(asked); return 'accepted'; } },
       ...changes,

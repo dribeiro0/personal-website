@@ -11,8 +11,8 @@ export const VERSION = 1;
 export const topics = ['Entrepreneurship', 'Technology', 'Reflections', 'Ideas', 'Experiences'] as const;
 export const formats = ['Essay', 'Note', 'Build log', 'Reflection', 'Opinion', 'Photo essay', 'Photograph'] as const;
 
-/** Control characters, and those that change the order or hide what is written. */
-export const hidden = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/;
+/** Control characters, and all that change the order or cannot be seen. Two are left, because emoji are made with them. */
+export const hidden = /(?![\u200d\ufe0f])[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]/u;
 export const rawHtml = /<[a-z!\/?]/i;
 /** Names that Windows keeps for itself, with or without an ending. */
 export const reserved = /^(con|prn|aux|nul|com\d|lpt\d)$/;
@@ -27,9 +27,10 @@ export const slug = z.string().max(64).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'may on
 export const file = z.string().max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*\.(webp|png|jpg)$/, 'must be the plain name of a .webp, .png or .jpg file')
   .refine((it) => !reserved.test(it.split('.')[0]), 'is a name that Windows keeps for itself');
 
+/** A public name, written as the browser reads it, so that no letter of another alphabet passes for a Latin one. */
 export const isWeb = (href: string) => {
   if (!/^https:\/\/[^\s<>"'`\\]+$/.test(href) || hidden.test(href)) return false;
-  try { const url = new URL(href); return url.protocol === 'https:' && !url.username && !url.password; } catch { return false; }
+  try { const url = new URL(href); return url.protocol === 'https:' && !url.username && !url.password && /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(url.hostname) && !/(^|\.)(localhost|local|internal|invalid|test)$/.test(url.hostname) && href.toLowerCase().startsWith(`https://${url.hostname}`); } catch { return false; }
 };
 const web = z.string().max(500).refine(isWeb, 'must be a full https:// address');
 

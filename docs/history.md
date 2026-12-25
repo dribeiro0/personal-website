@@ -6,7 +6,7 @@ without the notes that were never meant for others. **It is a cleaned copy of re
 ## What is the same
 
 - Each commit stands for one commit on `main` of the private repository, in the same order, with the same author and the
-  dates it had. There, each was one merged pull request.
+  dates it had. There, each but the first was one merged pull request.
 - The site's code, styles, tests and pictures are as they were in that commit, except as said below.
 - The tags `v0.1.0-prototype`, `v0.2.0-prototype` and `v0.3.0-brand` stand at the same places, with their dates.
 
@@ -18,7 +18,7 @@ without the notes that were never meant for others. **It is a cleaned copy of re
 | Working notes, plans and session records | Left out of every commit |
 | Other documents | They begin with the commit that parted the repositories, because earlier versions pointed to those notes. `docs/decisions` and `docs/assets.md` are there from when they were approved |
 | Commit messages | Shortened to what changed and why. Numbers of issues and pull requests, and remarks on private documents, are gone |
-| Comments in the code | A few words that pointed to a private issue or note |
+| Comments in the code, and three documents | A few words that pointed to a private issue, note, branch or picture. A passage of `docs/assets.md` about pictures that are not used |
 | Commit hashes | New, as follows from the above. The committer is the author |
 
 Nothing was added, dated differently or made up. Comments in older commits may name a document that is not there yet.

@@ -4,7 +4,7 @@
 #   Strict-Transport-Security: max-age=86400
 # The three hashes are the small scripts written into the pages. A test says when they change.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-hNHRos+r+7SUkILxelCW3BUFAG/PXp5XPfnGUItyP7w=' 'sha256-sgCpevBFSM3mQQScYe854yOUF7OVcRwTILd4UT5r118=' 'sha256-5H3rmw+xUf6MqbuRjdFSkGw9k6rvTUagnVrOQ+667Dg=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; frame-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-hNHRos+r+7SUkILxelCW3BUFAG/PXp5XPfnGUItyP7w=' 'sha256-ffcBJ+QtGsbAUFuNPVr5zFm096sazoamFznAALRCZMQ=' 'sha256-MR883C6e3kLZembZz2IiJ59DFfOFDO/CKBoPT5gN0vM=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; frame-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin

@@ -62,6 +62,7 @@ If it stops, the last lines say why. What it means:
 | … is open to strangers | Access is off. **Turn it on first**, step 2. Nothing was deployed, if this was the step before *Deploy* |
 | … is not the file that was released | If all pages: step 4. If a few: Cloudflare is still spreading it, run again. Else roll back |
 | The check after *Deploy* failed otherwise | The new version **is** live. Roll back, then look for the reason |
+| CI stops at *Audit dependencies*, and the fix is urgent | Someone published a new advisory. Update the package in the same pull request. If there is no fixed version, say so there, and leave that one check out until there is |
 | Artifact not found | It is older than 60 days. Run CI on `main` anew by merging something, and release that |
 
 To look again at any time, without changing anything: `node tools/release/smoke.mjs https://...`, with `ACCESS_CLIENT_ID` and

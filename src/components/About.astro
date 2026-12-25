@@ -55,6 +55,7 @@ const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   li, #days :global(li) { padding: clamp(0.4rem, 1.35vh, 0.9rem) 0; letter-spacing: 0; }
   #days :global(li:first-child) { grid-column-start: var(--first); }
   #days :global([aria-current]) { background: var(--ink); color: var(--paper); }
+  @media (forced-colors: active) { #days :global([aria-current]) { outline: 2px solid; outline-offset: -2px; } }
   .note { margin-top: 1rem; color: var(--mute); }
   /* A day with an event, and the list of them */
   #days :global([data-busy]) { font-weight: 700; text-decoration: underline; text-underline-offset: 0.3em; }

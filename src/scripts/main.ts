@@ -1,4 +1,4 @@
-import { depth, move, onDepth } from './depth';
+import { depth, isBelow, move, onDepth } from './depth';
 import { still } from './motion';
 import { onRoute } from './route';
 import { createScene, type Moment } from './scene';
@@ -19,6 +19,7 @@ const entrance = document.querySelector<HTMLElement>('#entrance')!;
 const enter = document.querySelector<HTMLButtonElement>('#enter')!;
 const index = document.querySelector<HTMLElement>('#index')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
+const plain = document.querySelector<HTMLElement>('#plain')!;
 /** Nothing yet, until the page itself has been painted. Null where this browser cannot draw it. */
 let view: ReturnType<typeof createScene> | undefined;
 root.classList.add('early');
@@ -49,12 +50,20 @@ const land = () => {
   if (wasClosed && !document.querySelector('dialog[open]')) index.focus({ preventScroll: true });
 };
 
+/** The first picture is there. Below, the plain colours lie over it and fade, so it is never black in between. */
+const appear = () => {
+  root.classList.remove('early');
+  if (!isBelow() || still.matches) return;
+  root.classList.add('coming');
+  plain.animate([{}, { opacity: 0 }], { duration: 500, easing: 'ease-out' }).finished.finally(() => root.classList.remove('coming'));
+};
 /** The graphics card is not ready yet. Should it never be, plain gradients take over. */
 const preparing = () => {
-  const state = view?.ready(depth() > 0);
-  if (!view || state === 'waiting') return true;
+  const state = view?.ready(isBelow());
+  // Whoever changes sides before the other water is ready sees its plain colours meanwhile
+  if (!view || state === 'waiting') { root.classList.add('early'); return true; }
   if (state === 'bad') { view = null; root.classList.add('plain', 'lost'); settle(); return true; }
-  if (root.classList.contains('early')) { root.classList.remove('early'); ready(); document.dispatchEvent(new Event('drawn')); }
+  if (root.classList.contains('early')) { appear(); ready(); document.dispatchEvent(new Event('drawn')); }
   return false;
 };
 const tick = (stamp: number) => {
@@ -134,11 +143,12 @@ document.addEventListener('visibilitychange', () => { last = performance.now(); 
 still.addEventListener('change', redraw);
 
 // The water below. Where it cannot be drawn, a plain gradient takes its place
-const ready = () => { if (view !== undefined) root.classList.toggle('plain', !view?.dives()); };
+const ready = () => { if (view !== undefined) root.classList.toggle('plain', !view || view.failed()); };
 onDepth((step) => { if (step === 'cross') ready(); redraw(); });
 /** Compiling keeps the graphics card busy, and it is needed for the page too. So the page goes first. */
+const side = () => (isBelow() ? 'below' : 'above');
 const begin = () => {
-  view = createScene(canvas);
+  view = createScene(canvas, side());
   if (!view) { root.classList.remove('early'); ready(); if (closed()) settle(); document.dispatchEvent(new Event('drawn')); }
 };
 let begun = false;
@@ -150,13 +160,14 @@ setTimeout(once, 3000);
 onRoute((now_) => { if (closed() && (now_.view || now_.resume)) settle(); });
 // The browser can take the graphics away, and give them back. Meanwhile plain gradients stand in
 canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; view = null; root.classList.add('plain', 'lost'); if (closed()) settle(); });
-canvas.addEventListener('webglcontextrestored', () => { view = createScene(canvas); if (!view) return; root.classList.remove('lost'); root.classList.add('early'); redraw(); });
+canvas.addEventListener('webglcontextrestored', () => { view = createScene(canvas, side()); if (!view) return; root.classList.remove('lost'); root.classList.add('early'); redraw(); });
 // The graphics card is asked to get ready while nothing else is going on
 onRoute((now_) => {
   if (!now_.view || warmed) return;
   warmed = true;
   setTimeout(() => { view?.prepare(); document.fonts.load('1em "IBM Plex Serif"').catch(() => {}); }, 700);
-  setTimeout(() => { if (!depth()) view?.warm(now); }, 2400);
+  const heat = () => { if (!depth() && view?.warm(now) === false) setTimeout(heat, 400); };
+  setTimeout(heat, 2400);
 });
 document.addEventListener('appearance', () => { if (still.matches) { now.night = now.algae = dark(); redraw(); } });
 

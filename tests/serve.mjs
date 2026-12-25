@@ -22,7 +22,7 @@ for (const line of (await readFile('public/_headers', 'utf8')).split(/\r?\n/)) {
   else if (/^\s+\S/.test(line)) { const [, name, value] = line.match(/^\s+([^:]+):\s*(.*)$/); rules.at(-1).headers[name] = value; }
 }
 /** The newsletter's own code, as on the site's own host, but with nothing behind it: see workers/newsletter/src/pretend.ts. */
-const parts = { hosts: ['localhost'], limiter: { limit: async () => ({ success: true }) }, verify: pretendVerify, newsletter: pretendNewsletter };
+const parts = { hosts: ['localhost'], limiter: { limit: async () => ({ success: true }) }, mailbox: { limit: async () => ({ success: true }) }, verify: pretendVerify, newsletter: pretendNewsletter };
 const newsletter = async (request, answer) => {
   const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : request;
   const said = await subscribe(new Request(`http://${request.headers.host}${request.url}`, { method: request.method, headers: request.headers, body, duplex: 'half' }), parts);

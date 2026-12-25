@@ -19,7 +19,10 @@
     "local": {
       "name": "newsletter-local",
       "main": "src/local.ts",
-      "ratelimits": [{ "name": "LIMITER", "namespace_id": "3401", "simple": { "limit": 10, "period": 60 } }]
+      "ratelimits": [
+        { "name": "LIMITER", "namespace_id": "3401", "simple": { "limit": 10, "period": 60 } },
+        { "name": "MAILBOX", "namespace_id": "3411", "simple": { "limit": 2, "period": 60 } }
+      ]
     },
     // Each host also needs its site key in src/shared.ts. Until then its page says that signing up is not possible yet
     "staging": {
@@ -27,14 +30,20 @@
       "routes": [{ "pattern": "staging.d-ribeiro.com/api/newsletter/*", "zone_name": "d-ribeiro.com" }],
       "vars": { "HOSTNAMES": "staging.d-ribeiro.com" },
       "secrets": { "required": ["TURNSTILE_SECRET", "BEEHIIV_API_KEY", "BEEHIIV_PUBLICATION_ID"] },
-      "ratelimits": [{ "name": "LIMITER", "namespace_id": "3402", "simple": { "limit": 10, "period": 60 } }]
+      "ratelimits": [
+        { "name": "LIMITER", "namespace_id": "3402", "simple": { "limit": 10, "period": 60 } },
+        { "name": "MAILBOX", "namespace_id": "3412", "simple": { "limit": 2, "period": 60 } }
+      ]
     },
     "production": {
       "name": "newsletter-production",
       "routes": [{ "pattern": "d-ribeiro.com/api/newsletter/*", "zone_name": "d-ribeiro.com" }],
       "vars": { "HOSTNAMES": "d-ribeiro.com" },
       "secrets": { "required": ["TURNSTILE_SECRET", "BEEHIIV_API_KEY", "BEEHIIV_PUBLICATION_ID"] },
-      "ratelimits": [{ "name": "LIMITER", "namespace_id": "3403", "simple": { "limit": 10, "period": 60 } }]
+      "ratelimits": [
+        { "name": "LIMITER", "namespace_id": "3403", "simple": { "limit": 10, "period": 60 } },
+        { "name": "MAILBOX", "namespace_id": "3413", "simple": { "limit": 2, "period": 60 } }
+      ]
     }
   }
 }

@@ -5,7 +5,7 @@ import { siteFrom } from '../../../tools/release/site.mjs';
 
 const now = () => read('site');
 const elsewhere = () => { const one = now(); one.env.production.routes[0].pattern = 'www.a.dev'; one.env.staging.routes[0].pattern = 'staging.a.dev'; return one; };
-const letters = (pattern: string) => ({ name: 'n', workers_dev: false, preview_urls: false, env: { staging: { name: 's', routes: [{ pattern, zone_name: 'a.dev' }] }, production: { name: 'p', routes: [{ pattern: 'www.a.dev/api/newsletter/*', zone_name: 'a.dev' }] } } });
+const letters = (pattern: string) => { const one = read('newsletter'); for (const [target, to] of [['staging', pattern], ['production', 'www.a.dev/api/newsletter/*']]) Object.assign(one.env[target], { routes: [{ pattern: to, zone_name: 'a.dev' }], vars: { HOSTNAMES: to.split('/')[0] } }); return one; };
 
 test('comments and trailing commas are read, and text in quotes is left alone', () =>
   assert.deepEqual(parse('{ // one\n "a": "https://x/*,}", /* two\n */ "b": [1, 2,], }'), { a: 'https://x/*,}', b: [1, 2] }));
@@ -27,8 +27,19 @@ for (const [name, change] of Object.entries({
   'a script': (one) => { one.main = 'x.js'; },
   'a hostname for everything': (one) => { one.env.production.routes[0].pattern = '*.a.dev'; },
   'the same name twice': (one) => { one.env.staging.name = one.env.production.name; },
+  'files from somewhere else': (one) => { one.assets.directory = '../'; },
+  'a setting that nobody looked at': (one) => { one.env.production.logpush = true; },
   'no staging': (one) => { delete one.env.staging; },
 } as Record<string, (one: ReturnType<typeof now>) => void>)) test(`unsafe: ${name}`, () => { const one = now(); change(one); assert.notDeepEqual(unsafe('site', one), []); });
+
+for (const [name, change] of Object.entries({
+  'the Worker that only pretends': (one) => { one.main = 'src/local.ts'; },
+  'a log of every visitor': (one) => { one.observability.logs.invocation_logs = true; },
+  'no real limit': (one) => { one.env.production.ratelimits[0].simple.limit = 1_000_000; },
+  'no limit for a mailbox': (one) => { one.env.staging.ratelimits.pop(); },
+  'a second host': (one) => { one.env.production.vars.HOSTNAMES += ',b.dev'; },
+  'a second route': (one) => { one.env.production.routes.push({ pattern: 'b.dev/api/newsletter/*', zone_name: 'b.dev' }); },
+} as Record<string, (one: ReturnType<typeof letters>) => void>)) test(`unsafe newsletter: ${name}`, () => { const one = read('newsletter'); assert.deepEqual(unsafe('newsletter', one), []); change(one); assert.notDeepEqual(unsafe('newsletter', one), []); });
 
 test('the newsletter takes its own addresses and no more', () => {
   for (const pattern of ['staging.a.dev/*', 'staging.a.dev/api/*', '*.a.dev/api/newsletter/*', 'staging.a.dev/api/newsletter/subscribe']) assert.notDeepEqual(unsafe('newsletter', letters(pattern)), [], pattern);

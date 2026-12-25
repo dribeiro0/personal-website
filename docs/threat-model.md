@@ -62,24 +62,24 @@ Worker, and what a pull request brings into a build.
 
 Likelihood and impact are judgements: low, medium, high.
 
-| Threat | Likelihood | Impact | In place | Left to do | Owner |
-|---|---|---|---|---|---|
-| **Script injection (XSS)** | Low | Medium | No input reaches the page as HTML. The security policy allows the site's own scripts, three small ones by their hash, and Turnstile from Cloudflare. See [the review](#review-of-the-browser-code) | Nothing | Newsletter |
-| **Unsafe content in entries** | Low | Medium | Content is written by David and escaped by Astro. The schemas refuse scripts and unknown link types, and the PDF viewer takes only web, mail and phone links | Nothing | Content |
-| **Misuse of the newsletter address** | High | Low | Ten tries a minute for each visitor, small requests only, own origin only, Turnstile checked by the server, plain answers: [newsletter](newsletter.md#abuse). Not deployed | One rate limiting rule in Cloudflare as a second fence. The free plan stops at its limit and cannot cost anything | Newsletter, David |
-| **Subscription bombing**: signing up others | High | Medium | Turnstile and the limit slow it, confirmation by email keeps the list clean, and the answer is the same whether an address is known or not. One confirmation can still reach a stranger | Try it on staging with own addresses | Newsletter |
-| **A leaked key** | Low | High | No key exists in the repository or in GitHub. `.gitignore` covers local ones | Keys only in Cloudflare and GitHub, each able to do one thing: [runbook](runbook.md#first-setup). GitHub protects them properly only once the repository is public or on a paid plan. [What to do if one leaks](security.md#if-a-key-leaks) | Hosting, David |
-| **A bad package or action** | Medium | High | Lockfile, exact action versions by hash, only GitHub's own actions, read-only token, audit on every change, Dependabot with a week's wait. A release installs without running the packages' own scripts, in a step that has no key | Look at what changes in the lockfile | Hosting |
-| **A hostile pull request**, once public | Medium | Medium | CI has no secrets and only reads | Approval before a stranger's workflow runs. Protect `main`. Never `pull_request_target`. Deploy only from `main` | David |
-| **Too many rights** | Medium | Medium | One collaborator, no deploy keys or webhooks. The release checks who started it | A deployment token for these Workers only. Access before the first Worker: [runbook](runbook.md#first-setup) | Hosting, David |
-| **Private data in the built files** | Medium | High | The tested files are the published files, by their hashes. A list says which files may be there, and one approved résumé by its hash | Nothing | Hosting |
-| **Open previews and second addresses** | Medium | Medium | Nothing is deployed. Preview addresses are off, and a release stops if a stranger gets in. `noindex` is not protection | Turn on Access, then open every address signed out | Hosting |
-| **Publishing something private** | Medium | High | Publishing is a separate step, and takes only named fields that pass the schemas | A person who reads the pull request | Content, David |
-| **An account taken over** | Low | High | The provider's own protection | A passkey or authenticator app for each account, recovery codes kept apart, alerts for new sign-ins and keys, and a look through sessions and keys twice a year | David |
-| **Domain or DNS taken over** | Low | High | The domain is registered | Registrar lock, automatic renewal, DNSSEC, no DNS records that point to services no longer used, HTTPS only (HSTS) once the domain is settled | David |
-| **Clickjacking** | Low | Low | Other sites may not frame the pages. Only Turnstile's frame is allowed inside them | Nothing | Newsletter |
-| **Phishing in David's name** | Medium | High | Nothing is sent yet | SPF, DKIM and DMARC before the first message, a sender address used for nothing else, and a line on the site that says what the newsletter never asks for | David |
-| **A provider is down** | Medium | Low | The site needs no provider. Signing up says that it did not work, and the rest goes on | Nothing | Newsletter |
+| Threat | Likelihood | Impact | In place | Left to do |
+|---|---|---|---|---|
+| **Script injection (XSS)** | Low | Medium | No input reaches the page as HTML. The security policy allows the site's own scripts, three small ones by their hash, and Turnstile from Cloudflare. See [the review](#review-of-the-browser-code) | Nothing |
+| **Unsafe content in entries** | Low | Medium | Content is written by David and escaped by Astro. The schemas refuse scripts and unknown link types, and the PDF viewer takes only web, mail and phone links | Nothing |
+| **Misuse of the newsletter address** | High | Low | Ten tries a minute for each visitor, small requests only, own origin only, Turnstile checked by the server, plain answers: [newsletter](newsletter.md#abuse). Not deployed | One rate limiting rule in Cloudflare as a second fence. The free plan stops at its limit and cannot cost anything |
+| **Subscription bombing**: signing up others | High | Medium | Turnstile and the limit slow it, confirmation by email keeps the list clean, and the answer is the same whether an address is known or not. One confirmation can still reach a stranger | Try it on staging with own addresses |
+| **A leaked key** | Low | High | No key exists in the repository or in GitHub. `.gitignore` covers local ones | Keys only in Cloudflare and GitHub, each able to do one thing: [runbook](runbook.md#first-setup). GitHub protects them properly only once the repository is public or on a paid plan. [What to do if one leaks](security.md#if-a-key-leaks) |
+| **A bad package or action** | Medium | High | Lockfile, exact action versions by hash, only GitHub's own actions, read-only token, audit on every change, Dependabot with a week's wait. A release installs without running the packages' own scripts, in a step that has no key | Look at what changes in the lockfile |
+| **A hostile pull request**, once public | Medium | Medium | CI has no secrets and only reads | Approval before a stranger's workflow runs. Protect `main`. Never `pull_request_target`. Deploy only from `main` |
+| **Too many rights** | Medium | Medium | One collaborator, no deploy keys or webhooks. The release checks who started it | A deployment token for these Workers only. Access before the first Worker: [runbook](runbook.md#first-setup) |
+| **Private data in the built files** | Medium | High | The tested files are the published files, by their hashes. A list says which files may be there, and one approved résumé by its hash | Nothing |
+| **Open previews and second addresses** | Medium | Medium | Nothing is deployed. Preview addresses are off, and a release stops if a stranger gets in. `noindex` is not protection | Turn on Access, then open every address signed out |
+| **Publishing something private** | Medium | High | Publishing is a separate step, and takes only named fields that pass the schemas | A person who reads the pull request |
+| **An account taken over** | Low | High | Two-factor sign-in at the host and the newsletter's provider | The same everywhere, recovery codes kept apart, alerts for new sign-ins and keys |
+| **Domain or DNS taken over** | Low | High | Registered with the owner's account and its two-factor sign-in | Lock, automatic renewal and DNSSEC are part of the setup. HTTPS only (HSTS) comes with the launch |
+| **Clickjacking** | Low | Low | Other sites may not frame the pages. Only Turnstile's frame is allowed inside them | Nothing |
+| **Phishing in David's name** | Medium | High | Nothing is sent yet | Records that refuse forged mail are part of the setup. SPF, DKIM and DMARC before the first message, a sender address used for nothing else, and a line on the site that says what the newsletter never asks for |
+| **A provider is down** | Medium | Low | The site needs no provider. Signing up says that it did not work, and the rest goes on | Nothing |
 
 ## The private side, later
 

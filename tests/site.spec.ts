@@ -232,6 +232,8 @@ test.describe('the Journal, before it opens', () => {
     });
     await page.goto('/about');
     await at(page, '/about', 'about');
+    // The ocean first, however long the graphics card takes, then its half second of coming in
+    await expect(page.locator('html')).not.toHaveClass(/early/);
     await page.waitForTimeout(3000);
     /** How bright the scene is on average, from 0 to 255, in one frame after another. */
     const watch = (press: string) => page.evaluate(async (press) => {
@@ -1001,4 +1003,39 @@ test.describe('on a phone', () => {
     await leave(page).tap();
     await ocean(page);
   });
+});
+
+test.describe('when the scripts never arrive', () => {
+  for (const [address, words] of [['/', 'ls'], ['/about', 'The best is still'], ['/work/artemis', 'Artemis'], ['/resume', 'Download']] as const) {
+    test(`${address} shows as it does without them`, async ({ page }) => {
+      await page.route(/_astro\/Site.*\.js$/, (route) => route.abort());
+      await page.goto(address);
+      await expect(page.locator('html')).not.toHaveClass(/\bjs\b|closed/);
+      await expect(page.getByText(words).filter({ visible: true }).first()).toBeVisible();
+    });
+  }
+});
+
+test('a printed page has all of its words', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.goto('/about');
+  await at(page, '/about', 'about');
+  await page.emulateMedia({ media: 'print' });
+  // Nothing is kept inside a window of its own
+  expect(await page.locator('#panel, [data-view="about"]').evaluateAll((all) => all.map((one) => getComputedStyle(one).overflowY))).toEqual(['visible', 'visible']);
+  await expect(page.locator('#scene')).toBeHidden();
+});
+
+test('pressing twice brings the document closer when the browser is zoomed far in, and so do + and -', async ({ page }) => {
+  // 1280 by 800 at 200%
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.goto('/resume');
+  await expect(page.locator('#resume')).toHaveAttribute('data-state', 'shown');
+  const wide = async () => (await page.locator('#resume .pages').boundingBox())!.width, before = await wide();
+  await page.keyboard.press('+');
+  expect(await wide()).toBeGreaterThan(before * 2);
+  await page.keyboard.press('-');
+  expect(await wide()).toBe(before);
+  await page.locator('#resume .pages').dblclick({ position: { x: 100, y: 100 } });
+  expect(await wide()).toBeGreaterThan(before * 2);
 });

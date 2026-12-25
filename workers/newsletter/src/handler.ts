@@ -8,7 +8,7 @@ import type { Verify } from './turnstile.ts';
 
 /** Cloudflare's rate limiting binding. */
 export interface Limiter { limit(asked: { key: string }): Promise<{ success: boolean }> }
-export interface Parts { hosts: string[]; limiter: Limiter; verify: Verify; newsletter: Newsletter }
+export interface Parts { hosts: string[]; limiter: Limiter; mailbox: Limiter; verify: Verify; newsletter: Newsletter }
 
 /** Bytes. A token has at most 2048 characters and an address 254. */
 const MOST = 4096;
@@ -56,6 +56,15 @@ const parse = (body: Uint8Array): { email: string; token: string; source: Source
   } catch {}
 };
 
+/**
+ * One mailbox often has many spellings: capitals, something after a plus, and dots at Gmail. Only used to count, and
+ * only as a hash, so the counter never sees an address either.
+ */
+export const mailboxOf = async (email: string) => {
+  const [, name, host] = /^([^@+]+)[^@]*@(.+)$/.exec(email.toLowerCase())!, gmail = host === 'gmail.com' || host === 'googlemail.com';
+  const one = new TextEncoder().encode(`${gmail ? name.replaceAll('.', '') : name}@${gmail ? 'gmail.com' : host}`);
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', one)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
 /** One person usually has a whole /64 of IPv6 addresses, so they count as one. */
 export const callerOf = (ip: string) => {
   if (!ip.includes(':') || ip.includes('.')) return ip;
@@ -89,6 +98,8 @@ export const answer = async (request: Request, parts: Parts | undefined): Promis
     if (!email) return refuse(400, 'email');
     const verdict = await parts.verify(asked.token, url.hostname);
     if (verdict === 'refused') return refuse(403, 'challenge');
+    // After the challenge, so that nobody can block an address without solving one
+    if (verdict === 'passed' && !(await parts.mailbox.limit({ key: await mailboxOf(email) })).success) return refuse(429, 'busy', { 'retry-after': '60' });
     if (verdict !== 'passed' || await parts.newsletter.subscribe({ email, source: asked.source }) !== 'accepted') return no(503, 'unavailable');
     report('accepted', 202);
     return say(202, { ok: true });

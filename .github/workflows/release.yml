@@ -118,6 +118,10 @@ jobs:
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
 
+      # Asked again here: a job that is started again on its own does not pass the one before
+      - name: Who starts this
+        run: node tools/release/gate.mjs who
+
       - name: Are they what CI packed
         id: files
         run: node tools/release/artifact.mjs verify release

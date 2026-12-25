@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { after, test } from 'node:test';
+import { after, mock, test } from 'node:test';
 import { pack } from '../../../tools/release/artifact.mjs';
 import { addressOfFile, closed, headersFor, look } from '../../../tools/release/smoke.mjs';
 import { artifact, HEADERS, put } from './kit.ts';
@@ -83,6 +83,14 @@ test('the sign-in goes to the site and never along a redirect', async () => {
   const elsewhere = await serve((request, answer) => { got.push(request.headers['cf-access-client-secret']); answer.end(); });
   await look(await serve((_, answer) => answer.writeHead(302, { location: elsewhere }).end()), { access: { id: 'id', secret: 'made-up' } });
   assert.deepEqual(got, []);
+});
+
+test('nor over plain http', async () => {
+  const sent: { url: string; secret: string | null }[] = [];
+  const asked = mock.method(globalThis, 'fetch', async (url: URL, init: RequestInit) => { sent.push({ url: String(url), secret: new Headers(init.headers).get('cf-access-client-secret') }); return new Response(null, { status: 404 }); });
+  try { await look('https://a.dev', { access: { id: 'id', secret: 'made-up' } }); } finally { asked.mock.restore(); }
+  assert.deepEqual(sent.filter(({ url }) => url.startsWith('http:')).map(({ secret }) => secret), [null]);
+  assert.ok(sent.some(({ url, secret }) => url.startsWith('https:') && secret === 'made-up'));
 });
 
 test('headers and addresses as the host reads them', () => {

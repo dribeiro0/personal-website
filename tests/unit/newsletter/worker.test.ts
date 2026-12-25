@@ -40,10 +40,14 @@ test('on a computer: nothing leaves it, and the limit counts', async () => {
     assert.equal((await server.fetch(`http://localhost:${url.port}/api/newsletter/list`)).status, 404);
     // Ten a minute. A new minute may begin meanwhile, so it is given more than one
     const many = [];
-    for (let n = 0; n < 25; n++) many.push((await ask(real))[0]);
+    for (let n = 0; n < 25; n++) many.push((await ask({ ...real, email: `one${n}@example.com` }))[0]);
     assert.ok(many.includes(429), many.join());
+    // Two a minute for one mailbox, whoever asks and however it is spelled
+    const same = [];
+    for (let n = 0; n < 6; n++) same.push((await ask({ ...real, email: `an.a+${n}@gmail.com` }, { 'cf-connecting-ip': `198.51.100.${n}` }))[0]);
+    assert.ok(same.includes(202) && same.includes(429), same.join());
     // Someone else is not held up
-    assert.equal((await ask(real, { 'cf-connecting-ip': '2001:db8::1' }))[0], 202);
+    assert.equal((await ask({ ...real, email: 'else@example.com' }, { 'cf-connecting-ip': '2001:db8::1' }))[0], 202);
     // On any host but this computer it answers to nobody
     assert.equal((await server.getWorker().fetch('https://www.placeholder.invalid/api/newsletter/subscribe', send(real, { origin: 'https://www.placeholder.invalid' }))).status, 403);
     assert.ok(!JSON.stringify(server.getLogs()).includes(EMAIL));
@@ -92,12 +96,12 @@ test('the settings keep it out of reach and quiet', () => {
   for (const { vars, routes, ratelimits, secrets } of real) {
     assert.deepEqual(Object.keys(vars), ['HOSTNAMES']);
     assert.deepEqual(secrets?.required?.toSorted(), Object.keys(SECRETS).sort());
-    assert.equal(ratelimits.length, 1);
+    assert.deepEqual(ratelimits.map(({ name }) => name), ['LIMITER', 'MAILBOX']);
     // Every route is for one of its hosts, and only for this
     for (const route of routes!) assert.ok((vars.HOSTNAMES as string).split(',').some((host) => (route as { pattern: string }).pattern === `${host.trim()}/api/newsletter/*`));
   }
   // Counted apart
-  assert.equal(new Set(real.map(({ ratelimits }) => ratelimits[0].namespace_id)).size, 2);
+  assert.equal(new Set(real.flatMap(({ ratelimits }) => ratelimits.map((one) => one.namespace_id))).size, 4);
   assert.deepEqual([configOf().routes ?? [], configOf('local').routes ?? []], [[], []]);
 });
 test('the test key is for this computer only, and every other host has a Worker that knows it', () => {

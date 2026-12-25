@@ -31,11 +31,12 @@ html { background: linear-gradient(#fff 28%, #a9c4e2 60%, #1d6f85 78%, #0c3346) 
 /* Below the water, without the means to draw it */
 #plain { display: none; position: fixed; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(#8cc3cd, #2f8398 18%, #0e5570 42%, #082f4c 60%, #000 90%); }
 .night #plain { background: linear-gradient(#10294f, #0a1a38 25%, #050d1d 55%, #000 88%); }
-.plain #plain, .under:not(.js) #plain { display: block; }
+.plain #plain, .under.early #plain, .under.coming #plain, .under:not(.js) #plain { display: block; }
 .under:not(.js) #plain { opacity: 1; }
 /* The first picture is still being made. It comes in softly over the plain colours */
 #scene { transition: opacity 0.5s; }
 .early #scene { opacity: 0; }
+.coming #scene { transition: none; }
 /* The browser took the graphics away */
 .lost #scene { visibility: hidden; }
 body { font: 400 1.125rem/1.5 var(--sans); }
@@ -72,3 +73,14 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 .flying #enter { outline: none; }
 .flying #enter span { animation: fold 0.32s cubic-bezier(0.5, 0, 0.75, 0.4) forwards; }
 @keyframes fold { 35% { color: transparent; } to { color: transparent; border-color: rgb(204 226 250 / 0.5); transform: scaleY(0); opacity: 0; } }
+
+/* On paper only the words and pictures, as long as they are */
+@media print {
+  html { background: none !important; }
+  #scene, #plain, #entrance, #edge, #travel, #panel canvas { display: none !important; }
+  #panel, #panel :is([data-view], .page, .scroll) { position: static !important; width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important; clip-path: none !important; transform: none !important; opacity: 1 !important; }
+  #panel .drawn img { opacity: 1 !important; }
+  #panel article { display: block; height: auto; overflow: visible; }
+  #panel article .frame { width: 11rem; margin-bottom: 1.5rem; }
+  #panel article .story { overflow: visible; mask-image: none; }
+}

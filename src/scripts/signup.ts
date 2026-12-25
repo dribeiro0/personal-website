@@ -2,6 +2,7 @@
  * The sign-up below the Journal's first words. Nothing of Cloudflare's is loaded until someone starts to
  * type, and the rest of the site never waits for any of it. See docs/newsletter.md.
  */
+import { still } from './motion';
 import { ACTION, ADDRESS, siteKeyFor, type Source } from '../../workers/newsletter/src/shared';
 
 interface Turnstile { render(place: HTMLElement, options: Record<string, unknown>): string | undefined; remove(id: string): void }
@@ -15,7 +16,12 @@ const source: Source = 'journal';
 /** Milliseconds: for Cloudflare to look without asking anything, and for our own answer. */
 const LOOK = 20_000, ANSWER = 20_000;
 
-const say = (words: string) => { told.textContent = words; };
+/** Each message comes in calmly, also when it takes another's place. */
+const say = (words: string) => {
+  if (told.textContent === words) return;
+  told.textContent = words;
+  if (words && !still.matches) told.animate([{ opacity: 0, transform: 'translateY(0.3rem)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' });
+};
 const AGAIN = 'That did not work. Please try again in a moment.', BLOCKED = 'The check that keeps robots out could not be loaded. A content blocker may be in the way.';
 
 /** Loaded once. After a failure, because of a blocker or a bad line, the next try asks again. */
@@ -66,6 +72,13 @@ const wrong = () => {
   say('Please check the address: it should look like name@example.com.');
   input.focus();
 };
+/** The form makes room for the answer, and calmly. */
+const leave = async () => {
+  const going = still.matches ? [] : [lead, form, told].map((one) => one.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-out', fill: 'forwards' }));
+  await Promise.all(going.map((one) => one.finished));
+  form.hidden = lead.hidden = true;
+  for (const one of going) one.cancel();
+};
 let busy = false;
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -82,7 +95,7 @@ form.addEventListener('submit', async (event) => {
   button.removeAttribute('aria-disabled');
   if (how === 'done') {
     const within = form.contains(document.activeElement);
-    form.hidden = lead.hidden = true;
+    await leave();
     form.reset();
     // The same for everyone, whether the address is new or not
     say('Almost there. If this address is not signed up yet, a link to confirm it is on its way to your inbox.');

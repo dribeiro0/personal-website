@@ -23,8 +23,11 @@ export interface Moment {
   depth: number;
 }
 
-/** Draws the ocean, the dark and the birds. Returns null where WebGL is missing, or so slow that the page would crawl. */
-export function createScene(canvas: HTMLCanvasElement) {
+/**
+ * Draws the ocean, the dark and the birds. Returns null where WebGL is missing, or so slow that the page would crawl.
+ * `first` says which water is in sight, so that nobody waits for the other one.
+ */
+export function createScene(canvas: HTMLCanvasElement, first: 'above' | 'below') {
   const gl = canDraw() ? canvas.getContext('webgl2', { alpha: false, antialias: false }) : null;
   if (!gl) return null;
 
@@ -50,14 +53,22 @@ export function createScene(canvas: HTMLCanvasElement) {
       good: () => { const good = gl.getProgramParameter(linked, gl.LINK_STATUS) as boolean; if (!good && import.meta.env.DEV) for (const one of gl.getAttachedShaders(linked) ?? []) console.error(gl.getShaderInfoLog(one)); return good; },
     };
   };
-  const world = program(scene);
-  const print = program(film);
-  let state: 'waiting' | 'good' | 'bad' = 'waiting';
+  let world: ReturnType<typeof program>, print: ReturnType<typeof program>;
+  let state: 'waiting' | 'good' | 'bad' | undefined;
+  const begin = () => { if (!state) { state = 'waiting'; world = program(scene); print = program(film); } };
   /** Asks without waiting for the answer. */
-  const ready = (down = false) => {
-    if (down && !below.done()) return 'waiting';
+  const above = () => {
+    begin();
     if (state === 'waiting' && world.done() && print.done()) state = world.good() && print.good() ? 'good' : 'bad';
     return state;
+  };
+  /** Whether the water in sight can be drawn. Below, the one above gets ready afterwards. */
+  const ready = (down = false) => {
+    if (!down) return above();
+    const is = below.state();
+    if (is === 'waiting') return is;
+    const other = above();
+    return is === 'good' ? is : other;
   };
 
   const picture = gl.createTexture();
@@ -68,6 +79,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   ]) gl.texParameteri(gl.TEXTURE_2D, name, value);
   const target = gl.createFramebuffer();
   const below = createDeep(gl, canvas);
+  // Only begun. Safari answers no question before it is done with this
+  if (first === 'below') below.prepare(); else begin();
 
   let scale = 1;
   let columns = 0;
@@ -100,11 +113,11 @@ export function createScene(canvas: HTMLCanvasElement) {
    * skip turns: pass renew only when they should be redrawn.
    */
   const draw = (now: Moment, renew = true, step = 0) => {
-    if (ready() !== 'good') return;
     const seed = Math.floor((now.clock + now.wait) * 12) % 97;
-    const way = course(now.depth), down = now.depth > 0 && below.able();
+    const way = course(now.depth), deep = now.depth > 0 ? below.state() : 'waiting', down = now.depth > 0 && deep !== 'bad';
     // Only one water is ever drawn. They change places in the dark
-    if (down && way.below) { below.draw({ ...now, seed, open: way.open }, renew, step, scale); return; }
+    if (down && way.below) { if (deep === 'good') below.draw({ ...now, seed, open: way.open }, renew, step, scale); return; }
+    if (above() !== 'good') return;
     if (renew) drawWorld(now);
     const time = down ? Math.min(way.entrance, now.time) : now.time, dim = down ? way.line : 1;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -122,5 +135,5 @@ export function createScene(canvas: HTMLCanvasElement) {
   };
 
   resize();
-  return { draw, resize, ready, prepare: below.prepare, warm: (now: Moment) => below.warm({ ...now, seed: 0, open: 1 }), dives: below.able };
+  return { draw, resize, ready, prepare: below.prepare, warm: (now: Moment) => below.warm({ ...now, seed: 0, open: 1 }), failed: below.failed };
 }

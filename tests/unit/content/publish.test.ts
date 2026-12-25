@@ -175,6 +175,10 @@ test('a picture is what its name says, and carries nothing else', () => {
   const exif = Buffer.concat([picture, Buffer.from('EXIF\x04\0\0\0GPS!', 'latin1')]);
   exif.writeUInt32LE(exif.length - 8, 4);
   assert.throws(() => inspect('a.webp', exif), /EXIF/);
+  const profile = Buffer.concat([picture, Buffer.from('ICCP\x04\0\0\0GPS!', 'latin1')]);
+  profile.writeUInt32LE(profile.length - 8, 4);
+  assert.throws(() => inspect('a.webp', profile), /ICCP/);
+  assert.throws(() => inspect('a.jpg', jpg(mark(0xe2, Buffer.from('ICC_PROFILE\0')))), /colour profile/);
   for (const [name, whole] of [['a.webp', picture], ['a.png', png()], ['a.jpg', jpg()]] as const) {
     assert.throws(() => inspect(name, Buffer.concat([whole, Buffer.from('<script>')])), /after its end/, name);
     for (const length of [0, 1, 5, 13, 30, whole.length - 1].filter((one) => one < whole.length)) assert.throws(() => inspect(name, whole.subarray(0, length)), Error, `${name} ${length}`);

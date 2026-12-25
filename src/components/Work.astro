@@ -56,6 +56,7 @@ const { base } = Astro.props;
   [data-mode='gallery'] :is(.year, .kinds) { display: none; }
   [data-mode='gallery'] .progress { position: absolute; left: var(--gutter); bottom: 0.5rem; display: flex; align-items: center; gap: 1rem; }
   .track { position: relative; width: 7.5rem; height: 1px; background: var(--hair); }
+  @media (forced-colors: active) { .bar { background: CanvasText !important; forced-color-adjust: none; } }
   .bar { position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--of, 9)); background: var(--ink); translate: calc(var(--along, 0) * var(--of, 9) * 100%); }
   .of { color: var(--mute); }
 

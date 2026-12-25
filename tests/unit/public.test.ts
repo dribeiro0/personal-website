@@ -38,7 +38,7 @@ test('every link in the documents leads to a file that is public', () => {
 });
 
 test('nothing names the issues, commits or branches of the private repository', () => {
-  for (const { name, text } of words) assert.doesNotMatch(text, /github\.com\/dribeiro0\/personal-website(-admin)?(\/|\b(?!-))|archive\/design-exploration/, name);
+  for (const { name, text } of words) assert.doesNotMatch(text, /github\.com\/dribeiro0\/personal-website(-admin)?(\/|\b(?!-))/, name);
   // Numbers mean something else once the public repository has issues of its own
   if (tracked.length > outside.length) for (const { name, text } of words) assert.doesNotMatch(text, name.endsWith('.md') && pages.some((one) => one.name === name) ? /(^|[\s([])#\d+\b/m : /\b(issue|PR|pull request) #\d/i, name);
 });

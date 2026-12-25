@@ -37,11 +37,11 @@ export const addressOfFile = (name) => (name === '_headers' || name === '404.htm
 const NEVER = ['/preview', '/preview/journal', '/_headers', '/.env', '/.git/config', '/wrangler.jsonc', '/manifest.json', '/404.html.map'];
 const REVALIDATE = 'public, max-age=0, must-revalidate';
 
-/** Visits the site. Redirects are not followed, so the sign-in for Access never goes to another address. */
+/** Visits the site. Redirects are not followed, and the sign-in for Access goes to this very origin only: never elsewhere, never over plain http. */
 const visitor = (base, access) => (path, signed = true) => fetch(new URL(path, base), {
   redirect: 'manual',
   signal: AbortSignal.timeout(20_000),
-  headers: { 'user-agent': 'release-check', ...(signed && access && { 'CF-Access-Client-Id': access.id, 'CF-Access-Client-Secret': access.secret }) },
+  headers: { 'user-agent': 'release-check', ...(signed && access && new URL(path, base).origin === new URL(base).origin && { 'CF-Access-Client-Id': access.id, 'CF-Access-Client-Secret': access.secret }) },
 });
 const each = async (all, work, many = 8) => { const left = [...all]; await Promise.all(Array.from({ length: many }, async () => { while (left.length) await work(left.shift()); })); };
 

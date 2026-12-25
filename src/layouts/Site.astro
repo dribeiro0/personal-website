@@ -38,6 +38,8 @@ const full = title ? `${title} · David Ribeiro` : 'David Ribeiro';
       let seen = false;
       const list = document.documentElement.classList;
       list.add('js');
+      // Should start.ts never arrive, the page shows as it does without JavaScript, rather than nothing
+      addEventListener('load', () => { if (!window.begun) list.remove('js', 'closed'); });
       try { seen = sessionStorage.getItem('entered') === '1'; } catch {}
       try { if (localStorage.getItem('appearance') === 'night') list.add('night'); } catch {}
       // The entrance belongs to the front door. Someone sent to a page gets that page
