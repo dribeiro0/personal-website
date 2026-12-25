@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { manifestOf } from './artifact.mjs';
 import { FILES, TARGETS } from './config.mjs';
-import { output, run, started, summary } from './say.mjs';
+import { hide, output, run, started, summary } from './say.mjs';
 
 export const VERSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Written on every version, so that it can be recognised later. */
@@ -29,8 +29,10 @@ export const order = (parts) => ({ both: ['newsletter', 'site'], site: ['site'],
 
 /** No shell, so nothing in a value can become a command. */
 const wrangler = (args, more = {}) => {
-  const { status, stdout } = spawnSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', ...more } });
-  if (status !== 0) { console.error(stdout); throw new Error(`wrangler ${args.slice(0, 2).join(' ')} failed. What it says is above. A Worker has to be created once by hand: docs/runbook.md`); }
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', ...more } });
+  // What wrangler says passes through the same filter as our own words
+  if (stderr) console.error(hide(stderr));
+  if (status !== 0) { console.error(hide(stdout)); throw new Error(`wrangler ${args.slice(0, 2).join(' ')} failed. What it says is above. A Worker has to be created once by hand: docs/runbook.md`); }
   return stdout;
 };
 const json = (text) => JSON.parse(text.slice(text.search(/^[[{]/m)));

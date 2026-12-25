@@ -114,6 +114,8 @@ ever enabled.
 - `.gitignore` covers environment files, private keys, build output, reference images and local
   design checkpoints. No change was needed.
 - CI looks for secrets in every branch and commit on each run, with gitleaks.
+- What the release tools print, also what wrangler says to them, goes through one filter that hides keys, sign-ins and cookies:
+  `hide()` in `tools/release/say.mjs`. GitHub masks its secrets on top of that.
 - CI uses no secrets. The newsletter Worker's keys belong in Cloudflare, never here.
 
 ## Repository and CI permissions
