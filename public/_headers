@@ -1,7 +1,5 @@
 # Read by Cloudflare when the site is hosted there, and by tests/serve.mjs. See docs/delivery.md.
 # Everything without a Cache-Control here, the résumé too, is asked for again each time and answered 304 when unchanged.
-# Comes with the launch, on the site's own domain, under the lines of /*. Why not before: docs/delivery.md
-#   Strict-Transport-Security: max-age=86400
 # The three hashes are the small scripts written into the pages. A test says when they change.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-hNHRos+r+7SUkILxelCW3BUFAG/PXp5XPfnGUItyP7w=' 'sha256-ffcBJ+QtGsbAUFuNPVr5zFm096sazoamFznAALRCZMQ=' 'sha256-MR883C6e3kLZembZz2IiJ59DFfOFDO/CKBoPT5gN0vM=' https://challenges.cloudflare.com https://static.cloudflareinsights.com/beacon.min.js/; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; frame-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
@@ -10,6 +8,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
-  X-Robots-Tag: noindex
+  Strict-Transport-Security: max-age=86400
 /_astro/*
   Cache-Control: public, max-age=86400

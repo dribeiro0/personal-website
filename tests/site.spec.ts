@@ -627,11 +627,11 @@ test.describe('what the public site contains', () => {
     const text = all.filter((name) => /\.(html|js|css|xml|txt|json)$/.test(name)).map((name) => readFileSync(name, 'utf8')).join('\n');
     for (const word of ['Building with purpose', 'building-with-purpose', 'laceholder text', 'Placeholder for', '<article data-article', '>All writing<']) expect(text.includes(word), word).toBe(false);
   });
-  test('it asks not to be found, and leads to no broken place', () => {
+  test('it may be found, but for the notice and the page for wrong addresses, and leads to no broken place', () => {
     const pages = files('dist').filter((name) => name.endsWith('.html')), known = new Set(files('dist').map((name) => name.replace(/\\/g, '/').replace(/^dist/, '').replace(/\/index\.html$/, '') || '/'));
     for (const name of pages) {
       const html = readFileSync(name, 'utf8');
-      expect(html).toContain('content="noindex"');
+      expect(html.includes('content="noindex"'), name).toBe(/404\.html$|privacy/.test(name));
       for (const [, address] of html.matchAll(/\b(?:href|src)="(\/[^"#?]*)"/g)) expect(known.has(address === '/' ? '/' : address.replace(/\/$/, '')), `${name} leads to ${address}`).toBe(true);
     }
   });
