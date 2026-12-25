@@ -1,0 +1,48 @@
+---
+// One entry, given the whole panel.
+import Picture from './Picture.astro';
+import { kindsOf, yearOf, type Entry } from '../data/work';
+interface Props { entry: Entry }
+const { entry } = Astro.props;
+---
+<article>
+  <div class="frame" data-id={entry.id}><Picture entry={entry} sizes="(max-width: 760px) 90vw, 50vw" /></div>
+  <div class="story">
+    <h2 id={`title-work-${entry.id}`} tabindex="-1">{entry.title}</h2>
+    <p class="summary line">{entry.summary}</p>
+    <hr class="rule" />
+    <dl>
+      <dt class="line">My contribution</dt>
+      <dd class:list={['line', { pending: !entry.contribution }]}>{entry.contribution ?? 'To be written'}</dd>
+      {entry.outcome && <><dt class="line">Outcome</dt><dd class="line">{entry.outcome}</dd></>}
+    </dl>
+  </div>
+  <dl class="facts">
+    <div class="line"><dt>Category</dt><dd>{kindsOf(entry)}</dd></div>
+    <div class="line"><dt>Year</dt><dd>{yearOf(entry)}</dd></div>
+    {entry.link && <div class="line"><dt>Repository</dt><dd><a href={entry.link}><span class="draw">GitHub</span> <span class="arrow" aria-hidden="true"></span></a></dd></div>}
+  </dl>
+</article>
+
+<style>
+  article { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 clamp(1.5rem, 4vw, 4rem); height: 100%; padding: 1.25rem var(--gutter) 0.75rem; }
+  .frame { min-height: 0; overflow: hidden; }
+  .story { overflow: auto; scrollbar-width: none; container-type: inline-size; }
+  h2 { font-weight: 700; font-size: clamp(1.9rem, 13.4cqi, 5.5rem); line-height: 1; text-transform: uppercase; }
+  h2:focus { outline: none; }
+  .summary { max-width: 26rem; margin-top: 1.5rem; }
+  hr { max-width: 26rem; margin: 1.5rem 0 0; border: 0; border-top: 1px solid var(--hair); }
+  .summary, dd { font-size: var(--body); font-weight: 400; line-height: 1.4; letter-spacing: 0.04em; }
+  .story dl { max-width: 26rem; }
+  dt { margin-top: 1.5rem; font-weight: 700; }
+  dd { margin-top: 0.4rem; }
+  .pending { color: var(--mute); }
+  .facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--hair); }
+  .facts dt { margin: 0; }
+  @media (max-width: 760px), (max-height: 560px) {
+    article { display: block; overflow: auto; scrollbar-width: none; }
+    .frame { height: 14rem; margin-bottom: 1.5rem; }
+    .story { overflow: visible; }
+    .facts { grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+  }
+</style>

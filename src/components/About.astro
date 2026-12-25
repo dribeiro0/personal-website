@@ -1,0 +1,35 @@
+---
+// Introduction on the left, this month on the right. The month is filled in by work.ts.
+const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+---
+<div class="about">
+  <div class="intro">
+    <h2 id="title-about" tabindex="-1">I’m David Ribeiro</h2>
+    <p class="line floats">A computer science student at Boston University, interested in building technology, exploring ideas and creating opportunities.</p>
+  </div>
+  <section aria-labelledby="month">
+    <h3 id="month" class="line">Calendar</h3>
+    <ol class="week" aria-hidden="true">{days.map((day) => <li>{day}</li>)}</ol>
+    <ol id="days"></ol>
+    <p class="note line floats">No public events yet</p>
+  </section>
+</div>
+
+<style>
+  .about { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 6vw, 7rem); height: 100%; padding: 0.5rem var(--gutter); }
+  h2 { font-weight: 700; font-size: clamp(2.5rem, 6.4vw, 7.5rem); line-height: 0.95; text-transform: uppercase; letter-spacing: 0.02em; }
+  h2:focus { outline: none; }
+  .intro p { max-width: 30rem; margin-top: 1.75rem; font-size: var(--body); font-weight: 400; line-height: 1.4; letter-spacing: 0.04em; }
+  section { padding-left: clamp(1.5rem, 4vw, 4rem); border-left: 1px solid var(--hair); }
+  h3 { font: inherit; font-weight: 700; }
+  ol { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0; list-style: none; text-align: center; font-variant-numeric: tabular-nums; }
+  .week { margin-top: 1.25rem; color: var(--mute); }
+  li, #days :global(li) { padding: clamp(0.4rem, 1.35vh, 0.9rem) 0; letter-spacing: 0; }
+  #days :global(li:first-child) { grid-column-start: var(--first); }
+  #days :global([aria-current]) { background: var(--ink); color: var(--paper); }
+  .note { margin-top: 1rem; color: var(--mute); }
+  @media (max-width: 760px), (max-height: 560px) {
+    .about { display: block; overflow: auto; scrollbar-width: none; padding-top: 1.5rem; }
+    section { margin-top: 2rem; padding: 1.5rem 0 0; border-left: 0; border-top: 1px solid var(--hair); }
+  }
+</style>

@@ -1,3 +1,6 @@
+/* Known as colours, so day can turn into night gradually */
+@property --paper { syntax: '<color>'; inherits: true; initial-value: #fff; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #0b0d10; }
 /* Type and spacing are working choices, not final. */
 :root {
   --paper: #fff;
@@ -5,6 +8,7 @@
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
 .night { --paper: #16191d; --ink: #e8ecf0; }
+@media (prefers-reduced-motion: no-preference) { :root { transition: --paper 0.9s ease, --ink 0.9s ease; } }
 
 *, ::before, ::after { box-sizing: border-box; margin: 0; }
 /* The plain gradient is what shows if the scene can't be drawn */

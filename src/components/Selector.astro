@@ -1,0 +1,46 @@
+---
+// One quiet line of numbered options. The active one shows its name; the others show theirs
+// when pointed at or focused. Where there is no pointer to hover with, names always show.
+interface Props {
+  name: string;
+  label: string;
+  options: readonly { id: string; name: string }[];
+}
+const { name, label, options } = Astro.props;
+---
+<div class="selector" role="group" aria-label={label} data-selector={name}>
+  {options.map((option, i) => (
+    <button type="button" value={option.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+      <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+      <span class="fold"><span class="name"><span class="in"><span class="dash" aria-hidden="true">— </span>{option.name}</span></span></span>
+    </button>
+  ))}
+</div>
+
+<style>
+  .selector { display: flex; white-space: nowrap; }
+  button { display: flex; flex: none; padding: 0.75rem 0.5rem; opacity: 0.62; transition: opacity 0.4s var(--ease); }
+  button:hover, button:focus-visible, button[aria-pressed='true'] { opacity: 1; }
+  button[aria-pressed='true'] { font-weight: 700; }
+
+  /* The name unfolds to the right, so the option under the pointer never moves away from it */
+  .fold { display: inline-grid; grid-template-columns: 0fr; transition: grid-template-columns 0.45s var(--ease); }
+  .name { min-width: 0; overflow: hidden; white-space: pre; }
+  .name::before { content: ' '; }
+  /* The word slides out from behind its number */
+  .in { display: inline-block; translate: -0.6em 0; opacity: 0; transition: translate 0.55s var(--ease), opacity 0.35s var(--ease); }
+  button[aria-pressed='true'] .in, button:focus-visible .in, .shown .in { translate: 0 0; opacity: 1; }
+  .dash { font-weight: 400; opacity: 0.6; }
+  button[aria-pressed='true'] .fold, button:focus-visible .fold, .shown .fold { grid-template-columns: 1fr; }
+
+  /* Nothing to hover with, or no room for names that unfold: show them all */
+  @media (hover: none), (max-width: 1240px) {
+    .selector { overflow-x: auto; scrollbar-width: none; letter-spacing: 0.1em; }
+    .fold { grid-template-columns: 1fr; }
+    .in { translate: 0 0; opacity: 1; }
+    button[aria-pressed='false'] .dash { display: none; }
+  }
+  /* Fades out where it goes on, to show that it scrolls */
+  @media (max-width: 760px), (max-height: 560px) { .selector { padding-right: 1.5rem; mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent); } }
+  @media (prefers-reduced-motion: reduce) { .fold, .in, button { transition: none; } }
+</style>

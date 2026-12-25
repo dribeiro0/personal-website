@@ -1,9 +1,10 @@
 ---
 // Darkness, a line of light, and a small box standing on it. The line becomes the horizon.
+import { now } from '../data/words';
 ---
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="entrance">
-  <button id="enter" type="button" aria-label="cd c:\dribeiro, enter the site"><span>cd c:\dribeiro</span></button>
+  <button id="enter" type="button" aria-label={now.enterLabel}><span>{now.enter}</span></button>
 </div>
 <script>
   import '../scripts/main';
