@@ -14,10 +14,9 @@ Thumbs.db
 *.key
 
 # Inspiration images, which belong to others: local only, never uploaded
-references/*
-!references/README.md
+references/
 
-# Design checkpoints: local only
+# Design checkpoints and recordings: local only
 .snapshots/
 
 # Local state of the Cloudflare tools

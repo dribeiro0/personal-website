@@ -1,0 +1,25 @@
+# Roadmap
+
+## Done
+
+- **Interactive prototype**, `v0.2.0-prototype`: the entrance, the ocean by day and by night, Work, About, the résumé, and
+  the Journal below the water. Every part has an address, and tests cover them.
+- **Brand and content**, `v0.3.0-brand`: type, the introduction, ten projects with checked facts, their covers, a public résumé.
+- **Content in checked files**, with one set of schemas and [one way to publish](docs/content.md).
+- **Hosting and releases as configuration:** [delivery](docs/delivery.md) and the [runbook](docs/runbook.md). Nothing is deployed.
+- **Security:** a [threat model](docs/threat-model.md), and a disclosure audit before anything became public.
+
+## Now: ready for release
+
+- [ ] A newsletter, with confirmation by email
+- [ ] Real phones, Safari, Firefox and a screen reader
+- [ ] Remaining cost of drawing, above all on phones
+- [ ] A release behind a sign-in, headers checked on the real host, a rehearsed rollback
+- [ ] A last check of everything, then the launch
+
+A date does not replace a check.
+
+## Later
+
+- The first pieces in the [Journal](docs/design/journal.md)
+- A private side where content is written and approved. It lives in [a repository of its own](docs/decisions/0005-two-repositories.md)
