@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "honeypot",
+  "slug": "honeypot",
+  "title": "Honeypot Research",
+  "summary": "Do attackers treat an exposed AI server differently from an ordinary SSH server?",
+  "description": {
+    "problem": "Self-hosted AI servers ship without a login, and many are exposed by mistake.",
+    "status": "In progress. Data is being collected, and nothing is published yet."
+  },
+  "contributions": [
+    "Built a decoy that imitates one, deployed it beside an SSH honeypot in the cloud, and collects and studies what reaches them."
+  ],
+  "categories": [
+    "research"
+  ],
+  "date": "2026-10",
+  "order": 2,
+  "cover": {
+    "file": "honeypot.webp",
+    "alt": "A diagram in which many lines meet and part again to two servers, SSH on port 22 and an AI server on port 11434"
+  },
+  "links": [
+    {
+      "name": "GitHub",
+      "href": "https://github.com/dribeiro0/honeypot"
+    }
+  ]
+}

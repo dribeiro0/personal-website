@@ -1,7 +1,7 @@
 ---
 // The résumé: a solid card with the document on it, and two controls underneath. Nothing else.
 import { resume } from '../data/resume';
-import { email } from '../data/words';
+import { profile } from '../data/profile';
 interface Props { /** For visitors without scripts. */ open: boolean; home: string }
 const { open, home } = Astro.props;
 ---
@@ -23,7 +23,7 @@ const { open, home } = Astro.props;
     </button>
     <div id="about-resume" class="more" role="group" aria-label="About this résumé">
       <p>This résumé has been adapted for public viewing. For a full copy or other professional inquiries, please contact me via email.</p>
-      <a href={`mailto:${email}`}><span class="draw">{email}</span></a>
+      <a href={`mailto:${profile.email}`}><span class="draw">{profile.email}</span></a>
     </div>
     <a class="save" href={resume.file} download={resume.name}><span class="draw">Download PDF</span> <span class="down" aria-hidden="true">↓</span></a>
   </div>

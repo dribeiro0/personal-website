@@ -2,9 +2,10 @@
 // A piece being read, on two surfaces: the contents by month, and the page. Their places are set
 // here, and form.ts cuts the panel to them. The shared header and footer lie over the page.
 import { Image } from 'astro:assets';
+import Words from './Words.astro';
 import { dayOf, longDate, months, type Piece } from '../data/journal';
 interface Props { base: string; pieces: Piece[]; /** Which one is on the page. */ open?: string }
-const { base, pieces, open = pieces[0].id } = Astro.props;
+const { base, pieces, open = pieces[0].slug } = Astro.props;
 ---
 <div class="journal">
   <h2 class="unseen" tabindex="-1">Journal</h2>
@@ -16,8 +17,8 @@ const { base, pieces, open = pieces[0].id } = Astro.props;
           <ul>
             {these.map((piece) => (
               <li class="line">
-                <a href={`${base}/journal/${piece.id}`} data-piece={piece.id} aria-current={piece.id === open ? 'page' : undefined}>
-                  <span class="name">{piece.title}</span><span class="leader" aria-hidden="true"></span><time datetime={piece.date}>{dayOf(piece)}</time>
+                <a href={`${base}/journal/${piece.slug}`} data-piece={piece.slug} aria-current={piece.slug === open ? 'page' : undefined}>
+                  <span class="name">{piece.title}</span><span class="leader" aria-hidden="true"></span><time datetime={piece.published}>{dayOf(piece)}</time>
                 </a>
               </li>
             ))}
@@ -29,14 +30,14 @@ const { base, pieces, open = pieces[0].id } = Astro.props;
   <div class="reader">
     <div class="scroll" role="region" aria-label="Entry" tabindex="0">
       {pieces.map((piece) => (
-        <article data-article={piece.id} data-at={`journal-${piece.id}`} data-title={piece.title} hidden={piece.id !== open}>
-          <p class="about-it line">{piece.sample && <strong>Sample</strong>}<span>{piece.topics.join(', ')}</span><span>{piece.format}</span><time datetime={piece.date}>{longDate(piece)}</time></p>
+        <article data-article={piece.slug} data-at={`journal-${piece.slug}`} data-title={piece.title} hidden={piece.slug !== open}>
+          <p class="about-it line">{piece.sample && <strong>Sample</strong>}<span>{piece.topics.join(', ')}</span><span>{piece.format}</span><time datetime={piece.published}>{longDate(piece)}</time></p>
           <h3 class="line" tabindex="-1">{piece.title}</h3>
           <div class="text line">
             {piece.body.map((block) => {
-              if ('p' in block) return <p>{block.p}</p>;
-              if ('heading' in block) return <h4>{block.heading}</h4>;
-              if ('quote' in block) return <blockquote>{block.quote}</blockquote>;
+              if ('p' in block) return <p><Words of={block.p} /></p>;
+              if ('heading' in block) return <h4><Words of={block.heading} /></h4>;
+              if ('quote' in block) return <blockquote><Words of={block.quote} /></blockquote>;
               if ('code' in block) return <pre><code>{block.code}</code></pre>;
               return (
                 <figure>

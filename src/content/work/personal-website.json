@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "personal-website",
+  "slug": "personal-website",
+  "title": "Personal Website",
+  "summary": "This site. A line of light becomes the horizon of an ocean drawn live in the browser.",
+  "description": {
+    "problem": "Show the work quickly to whoever needs it, and still feel like a place of its own.",
+    "status": "Growing. The Journal below the water opens next."
+  },
+  "contributions": [
+    "Concept, creative direction and development."
+  ],
+  "categories": [
+    "projects"
+  ],
+  "date": "2026-12",
+  "cover": {
+    "file": "personal-website.webp",
+    "alt": "A teal ocean under a pale sky with thin clouds and two birds"
+  }
+}

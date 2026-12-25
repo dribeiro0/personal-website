@@ -1,7 +1,7 @@
 ---
 // The Journal's front: one sheet with the latest piece and everything before it. Until the
 // Journal opens, only its first words. See src/data/release.ts.
-import { dayOf, longDate, months, openingOf, type Piece } from '../data/journal';
+import { dayOf, longDate, months, type Piece } from '../data/journal';
 interface Props { base: string; pieces: Piece[] }
 const { base, pieces } = Astro.props;
 const first = pieces.find((piece) => piece.featured) ?? pieces[0];
@@ -10,10 +10,10 @@ const keys = (piece: Piece) => piece.topics.map((topic) => topic.toLowerCase()).
 {first ? (
   <div class="catalog">
     <h2 class="unseen" tabindex="-1">Journal</h2>
-    <a class="first" href={`${base}/journal/${first.id}`} data-to={`journal-${first.id}`}>
-      <span class="facts line">{first.sample && <strong>Sample</strong>}<span>{first.featured ? 'Featured' : 'Latest'}</span><span>{first.format}</span><time datetime={first.date}>{longDate(first)}</time></span>
+    <a class="first" href={`${base}/journal/${first.slug}`} data-to={`journal-${first.slug}`}>
+      <span class="facts line">{first.sample && <strong>Sample</strong>}<span>{first.featured ? 'Featured' : 'Latest'}</span><span>{first.format}</span><time datetime={first.published}>{longDate(first)}</time></span>
       <span class="title line" role="heading" aria-level="3">{first.title}</span>
-      <span class="opening soft">{openingOf(first)}</span>
+      <span class="opening soft">{first.summary}</span>
       <span class="read soft" aria-hidden="true"><span class="draw">Read</span> <span class="arrow"></span></span>
     </a>
     <div class="past" role="region" aria-label="All writing" tabindex="0">
@@ -23,8 +23,8 @@ const keys = (piece: Piece) => piece.topics.map((topic) => topic.toLowerCase()).
           <ul>
             {these.map((piece) => (
               <li class="line" data-topics={keys(piece)}>
-                <a href={`${base}/journal/${piece.id}`} data-to={piece === first ? undefined : `journal-${piece.id}`}>
-                  <time datetime={piece.date}>{dayOf(piece)}</time><span class="name"><span class="draw">{piece.title}</span></span><span class="kind">{piece.format}</span>
+                <a href={`${base}/journal/${piece.slug}`} data-to={piece === first ? undefined : `journal-${piece.slug}`}>
+                  <time datetime={piece.published}>{dayOf(piece)}</time><span class="name"><span class="draw">{piece.title}</span></span><span class="kind">{piece.format}</span>
                 </a>
               </li>
             ))}

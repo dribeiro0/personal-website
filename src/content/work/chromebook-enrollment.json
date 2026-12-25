@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "chromebook-enrollment",
+  "slug": "chromebook-enrollment",
+  "title": "Chromebook Enrollment",
+  "summary": "An Arduino that sets up a school’s Chromebooks by typing like a person.",
+  "description": {
+    "problem": "Enrolling one by hand took five to ten minutes, and there were hundreds.",
+    "outcome": "More than 300 devices in two days, with about 70% less time for each."
+  },
+  "contributions": [
+    "Rebuilt an open-source tool, Centipede, for a newer ChromeOS, and ran the rollout during an IT internship."
+  ],
+  "categories": [
+    "projects"
+  ],
+  "date": "2025-12",
+  "years": "2025–26",
+  "cover": {
+    "file": "chromebook-enrollment.webp",
+    "alt": "The main loop of the Arduino sketch, in code"
+  },
+  "links": [
+    {
+      "name": "GitHub",
+      "href": "https://github.com/dribeiro0/chromebook-enrollment"
+    }
+  ]
+}

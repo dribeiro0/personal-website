@@ -1,0 +1,13 @@
+{
+  "title": "A made-up project",
+  "schema": 1,
+  "id": "made-up",
+  "slug": "made-up",
+  "summary": "It exists only to test publishing.",
+  "description": { "problem": "Tests need something to publish.", "outcome": "They have it." },
+  "contributions": ["All of it."],
+  "categories": ["projects"],
+  "date": { "from": "2026-01", "to": "2026-02" },
+  "cover": { "file": "made-up.webp", "alt": "A drawn slice of pie" },
+  "links": [{ "name": "Example", "href": "https://example.com/made-up" }]
+}

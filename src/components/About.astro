@@ -1,21 +1,29 @@
 ---
 // Introduction on the left, this month on the right. The month is filled in by work.ts.
+import { events, whenOf } from '../data/calendar';
+import { profile } from '../data/profile';
 interface Props { base: string }
 const { base } = Astro.props;
 const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 ---
 <div class="about">
   <div class="intro">
-    <h2 class="command" tabindex="-1">The best is still unwritten.</h2>
-    <p class="output">I study computer science at Boston University and scout talent at Proto Boston, where I find student builders and connect them with opportunities.</p>
-    <p class="output">On the technical side, my work spans software engineering and cybersecurity. I’ve built award-winning hackathon projects, earned my CompTIA Security+ certification, and am currently working on honeypot research.</p>
-    <p class="closing"><span class="words">I hope they document what I’m becoming.</span><a class="onward" href={`${base}/work`} aria-label="See my work"><span aria-hidden="true">→</span></a></p>
+    <h2 class="command" tabindex="-1">{profile.heading}</h2>
+    {profile.introduction.map((text) => <p class="output">{text}</p>)}
+    <p class="closing"><span class="words">{profile.closing}</span><a class="onward" href={`${base}/work`} aria-label="See my work"><span aria-hidden="true">→</span></a></p>
   </div>
   <section aria-labelledby="month">
     <h3 id="month" class="line">Calendar</h3>
     <ol class="week" aria-hidden="true">{days.map((day) => <li>{day}</li>)}</ol>
     <ol id="days"></ol>
-    <p class="note line floats">No public events yet</p>
+    {/* What is over goes when the page is opened. See calendar.ts */}
+    {events.length > 0 && <ul class="events">{events.map((event) => (
+      <li class="line" data-start={event.start} data-end={event.end} data-zone={event.zone}>
+        <time datetime={event.start}>{whenOf(event)}</time>
+        <span>{event.url ? <a href={event.url} rel="noopener noreferrer">{event.title}</a> : event.title}{event.location && `, ${event.location}`}</span>
+      </li>
+    ))}</ul>}
+    <p class="note line floats" hidden={events.length > 0}>No public events yet</p>
   </section>
 </div>
 
@@ -48,6 +56,12 @@ const days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   #days :global(li:first-child) { grid-column-start: var(--first); }
   #days :global([aria-current]) { background: var(--ink); color: var(--paper); }
   .note { margin-top: 1rem; color: var(--mute); }
+  /* A day with an event, and the list of them */
+  #days :global([data-busy]) { font-weight: 700; text-decoration: underline; text-underline-offset: 0.3em; }
+  .events { margin-top: 1rem; padding: 0; list-style: none; }
+  .events li { display: flex; gap: 1rem; padding: 0.3rem 0; }
+  .events time { flex: none; color: var(--mute); font-family: var(--mono); letter-spacing: 0; }
+  .events a { text-decoration: underline; }
   /* A low window: the days move closer, and what still doesn't fit scrolls */
   @media (max-height: 740px) { .about { align-items: safe center; overflow: auto; scrollbar-width: none; } li, #days :global(li) { padding-block: 0.12rem; } .week { margin-top: 0.6rem; } .note { margin-top: 0.5rem; } }
   /* The line and its arrow stay together on a phone */

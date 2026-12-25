@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "profile",
+  "heading": "The best is still unwritten.",
+  "introduction": [
+    "I study computer science at Boston University and scout talent at Proto Boston, where I find student builders and connect them with opportunities.",
+    "On the technical side, my work spans software engineering and cybersecurity. I’ve built award-winning hackathon projects, earned my CompTIA Security+ certification, and am currently working on honeypot research."
+  ],
+  "closing": "I hope they document what I’m becoming.",
+  "email": "ribeiro8@bu.edu",
+  "links": [
+    {
+      "name": "LinkedIn",
+      "href": "https://www.linkedin.com/in/dribeiro0/"
+    },
+    {
+      "name": "GitHub",
+      "href": "https://github.com/dribeiro0"
+    }
+  ],
+  "resume": {
+    "file": "/resume.pdf",
+    "name": "David Ribeiro Resume.pdf"
+  }
+}

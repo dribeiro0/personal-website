@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "artemis",
+  "slug": "artemis",
+  "title": "Artemis",
+  "summary": "A voice-first coding companion for blind developers.",
+  "description": {
+    "problem": "AI coding tools expect you to review their work by looking at it."
+  },
+  "contributions": [
+    "Team lead. Built the agent, the security policy that decides what it may do, and the conversation around it, including approvals by voice."
+  ],
+  "categories": [
+    "projects",
+    "hackathons"
+  ],
+  "date": "2026-11",
+  "order": 1,
+  "awards": [
+    {
+      "name": "Best Accessibility Hack",
+      "event": "HackUMass XIV"
+    }
+  ],
+  "cover": {
+    "file": "artemis.webp",
+    "alt": "The word artemis behind a ring of violet glass, above the line “Built to be heard, not seen.”"
+  },
+  "links": [
+    {
+      "name": "Website",
+      "href": "https://heyartemis.boston"
+    },
+    {
+      "name": "GitHub",
+      "href": "https://github.com/BU-Hackathonz/artemis"
+    },
+    {
+      "name": "Devpost",
+      "href": "https://devpost.com/software/artemis-o149cr"
+    }
+  ]
+}

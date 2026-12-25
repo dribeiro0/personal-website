@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "flashban",
+  "slug": "flashban",
+  "title": "FlashBan",
+  "summary": "A Chrome extension that finds flashing content on a page and makes it safe.",
+  "description": {
+    "problem": "Flashing video and animation can trigger seizures, and a page gives no warning."
+  },
+  "contributions": [
+    "Built the detection engine, and the harness that runs attack pages against the real extension."
+  ],
+  "categories": [
+    "projects",
+    "hackathons"
+  ],
+  "date": "2026-11",
+  "order": 3,
+  "awards": [
+    {
+      "name": "Accessibility in Technology",
+      "event": "Hackcessability 2026"
+    }
+  ],
+  "cover": {
+    "file": "flashban.webp",
+    "alt": "The word FLASHBAN above an eye drawn in letters"
+  },
+  "links": [
+    {
+      "name": "Website",
+      "href": "https://flashban.vercel.app"
+    },
+    {
+      "name": "GitHub",
+      "href": "https://github.com/dribeiro0/flashban"
+    },
+    {
+      "name": "Devpost",
+      "href": "https://devpost.com/software/flashban"
+    }
+  ]
+}

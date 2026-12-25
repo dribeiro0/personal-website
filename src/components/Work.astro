@@ -14,8 +14,8 @@ const { base } = Astro.props;
     <ol>
       {work.map((entry) => (
         <li data-in={entry.in.join(' ')} data-year={yearOf(entry)}>
-          <a href={`${base}/work/${entry.id}`} data-to={`work-${entry.id}`} draggable="false">
-            <span class="frame" data-id={entry.id}><Picture entry={entry} sizes="(max-width: 760px) 75vw, 30vw" /></span>
+          <a href={`${base}/work/${entry.slug}`} data-to={`work-${entry.slug}`} draggable="false">
+            <span class="frame" data-id={entry.slug}><Picture entry={entry} sizes="(max-width: 760px) 75vw, 30vw" /></span>
             <span class="title">{entry.title}</span>
             <span class="kinds">{kindsOf(entry)}</span>
             <span class="year">{yearOf(entry)}</span>

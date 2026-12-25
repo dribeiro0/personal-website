@@ -1,14 +1,15 @@
 ---
 // One entry, given the whole panel.
 import Picture from './Picture.astro';
-import { kindsOf, yearOf, type Entry } from '../data/work';
+import { kindsOf, outcomeOf, yearOf, type Entry } from '../data/work';
 interface Props { entry: Entry }
 const { entry } = Astro.props;
+const about = entry.description;
 // What is not written yet is left out
-const told = ([['Problem', entry.problem], ['My contribution', entry.contribution], ['Approach', entry.approach], ['Outcome', entry.outcome], ['Status', entry.status]] as const).filter(([, text]) => text);
+const told = ([['Problem', about.problem], ['My contribution', entry.contributions?.join(' ')], ['Approach', about.approach], ['Outcome', outcomeOf(entry)], ['Status', about.status]] as const).filter(([, text]) => text);
 ---
 <article>
-  <div class="frame" data-id={entry.id}><Picture entry={entry} sizes="(max-width: 760px) 90vw, 50vw" /></div>
+  <div class="frame" data-id={entry.slug}><Picture entry={entry} sizes="(max-width: 760px) 90vw, 50vw" /></div>
   <div class="story">
     <h2 tabindex="-1">{entry.title}</h2>
     <p class="summary line">{entry.summary}</p>

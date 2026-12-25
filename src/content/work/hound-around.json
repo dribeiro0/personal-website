@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "hound-around",
+  "slug": "hound-around",
+  "title": "Hound Around",
+  "summary": "Photograph a hallway and get routed to your room, without stairs if you need it.",
+  "description": {
+    "problem": "GPS does not work indoors, and floors that look alike get people lost."
+  },
+  "contributions": [
+    "Machine learning and data lead: the dataset, recognizing a place from one photo, and knowing when the app is unsure."
+  ],
+  "categories": [
+    "projects",
+    "hackathons"
+  ],
+  "date": "2026-10",
+  "order": 1,
+  "awards": [
+    {
+      "name": "BU Libraries Data Literacy & Ethics Award",
+      "event": "DS+X 2026"
+    }
+  ],
+  "cover": {
+    "file": "hound-around.webp",
+    "alt": "The first screen of the app, with a frame for a photo and the steps Snap, Locate, Confirm and Route"
+  },
+  "links": [
+    {
+      "name": "GitHub",
+      "href": "https://github.com/BU-Hackathonz/hound-around"
+    },
+    {
+      "name": "Devpost",
+      "href": "https://devpost.com/software/hound-around"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "tap-in",
+  "slug": "tap-in",
+  "title": "Tap In",
+  "summary": "Tap an NFC badge as you walk in, and the room shows you which table needs you.",
+  "description": {
+    "problem": "A room full of students does not tell you who to sit with."
+  },
+  "contributions": [
+    "Team lead. Built the server, the database and the matching, and much of the live wall display."
+  ],
+  "categories": [
+    "projects",
+    "hackathons"
+  ],
+  "date": "2026-11",
+  "order": 2,
+  "awards": [
+    {
+      "name": "MLH Best Use of Tiger Data",
+      "event": "BostonHacks 2026"
+    }
+  ],
+  "cover": {
+    "file": "tap-in.webp",
+    "alt": "Pixel art of a green train passing through Boston, under the words tap in"
+  },
+  "links": [
+    {
+      "name": "Website",
+      "href": "https://www.tapin.boston"
+    },
+    {
+      "name": "GitHub",
+      "href": "https://github.com/BU-Hackathonz/tapin"
+    },
+    {
+      "name": "Devpost",
+      "href": "https://devpost.com/software/tap-in-9joikg"
+    }
+  ]
+}

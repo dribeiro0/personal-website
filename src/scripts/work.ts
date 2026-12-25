@@ -1,4 +1,5 @@
 /** The Work collection: two selectors that know nothing about each other, and four layouts. */
+import { isOver, reaches } from './calendar';
 import { float } from './float';
 import { finish, introduce } from './intro';
 import { enterJournal } from './journal';
@@ -258,6 +259,13 @@ days.replaceChildren(...Array.from({ length }, (_, i) => {
   if (i + 1 === today.getDate()) day.setAttribute('aria-current', 'date');
   return day;
 }));
+const events = [...panel.querySelectorAll<HTMLElement>('.events li')];
+for (const event of events) {
+  const { start, end, zone } = event.dataset as { start: string; end: string; zone: string };
+  event.hidden = isOver(end, zone, today);
+  if (!event.hidden) for (const day of reaches(start, end, today.getFullYear(), today.getMonth())) (days.children[day - 1] as HTMLElement).dataset.busy = '';
+}
+if (events.length) panel.querySelector<HTMLElement>('.about .note')!.hidden = events.some((event) => !event.hidden);
 
 // Development only: compare with the earlier wording, /?replay&words=before
 if (import.meta.env.DEV && new URLSearchParams(location.search).get('words') === 'before') {

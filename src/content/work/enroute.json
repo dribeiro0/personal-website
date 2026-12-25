@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "enroute",
+  "slug": "enroute",
+  "title": "EnRoute",
+  "summary": "Every MBTA subway train on a live map, and when to leave for yours.",
+  "description": {
+    "problem": "A countdown says when a train should come, not whether the line is having a bad day.",
+    "outcome": "Live. It began as a technical assessment and grew into an app for daily use."
+  },
+  "contributions": [
+    "Designed and built all of it: the app, the collector that keeps a history of the service, and a Chaos Score that compares each line with a normal day."
+  ],
+  "categories": [
+    "projects"
+  ],
+  "date": "2026-11",
+  "order": 4,
+  "cover": {
+    "file": "enroute.webp",
+    "alt": "A map of Boston with the subway lines in their colours and trains on them"
+  },
+  "links": [
+    {
+      "name": "Website",
+      "href": "https://enrouteboston.vercel.app"
+    },
+    {
+      "name": "GitHub",
+      "href": "https://github.com/dribeiro0/technical-assessment-spring-27"
+    }
+  ]
+}

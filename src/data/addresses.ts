@@ -1,5 +1,5 @@
 /** Every address of the site, for building its pages. In the browser, route.ts reads them back. */
-import { journal, openingOf } from './journal';
+import { journal } from './journal';
 import { previewing } from './release';
 import { work } from './work';
 
@@ -10,9 +10,9 @@ const pages = (preview: boolean): Record<string, Page> => ({
   '': { description: about, preview },
   about: { view: 'about', title: 'About', description: about, preview },
   work: { view: 'work', title: 'Work', description: 'Projects, research, hackathons, accomplishments and certifications by David Ribeiro.', preview },
-  ...Object.fromEntries(work.map((entry) => [`work/${entry.id}`, { view: `work-${entry.id}`, title: entry.title, description: entry.summary, preview }])),
+  ...Object.fromEntries(work.map((entry) => [`work/${entry.slug}`, { view: `work-${entry.slug}`, title: entry.title, description: entry.summary, preview }])),
   journal: { view: 'journal', title: 'Journal', description: 'Writing by David Ribeiro on technology, entrepreneurship, ideas and experiences.', preview },
-  ...Object.fromEntries(journal(preview).map((piece) => [`journal/${piece.id}`, { view: `journal-${piece.id}`, title: piece.title, description: openingOf(piece), preview }])),
+  ...Object.fromEntries(journal(preview).map((piece) => [`journal/${piece.slug}`, { view: `journal-${piece.slug}`, title: piece.title, description: piece.summary, preview }])),
   resume: { view: 'resume', title: 'Résumé', description: 'The résumé of David Ribeiro, to read or download.', preview },
 });
 

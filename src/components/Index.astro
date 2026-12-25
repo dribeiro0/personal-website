@@ -10,7 +10,8 @@ import Selector from './Selector.astro';
 import Work from './Work.astro';
 import { journal, readable, topics } from '../data/journal';
 import { filters, modes, work } from '../data/work';
-import { email, names, now } from '../data/words';
+import { profile } from '../data/profile';
+import { names, now } from '../data/words';
 
 /** What is open, for visitors without scripts. With them, panel.ts takes over from here. */
 interface Props { view?: string; preview: boolean }
@@ -53,13 +54,13 @@ const pieces = journal(preview);
   <div class="view" data-view="journal" data-at="journal" data-title="Journal" hidden={view !== 'journal'}><Catalog base={base} pieces={pieces} /></div>
   {readable(preview) && <div class="view" data-view="reading" hidden={kind !== 'reading'}><Journal base={base} pieces={pieces} open={view?.replace('journal-', '')} /></div>}
   <div class="view" data-view="about" data-at="about" data-title="About" hidden={view !== 'about'}><About base={base} /></div>
-  {work.map((entry) => <div class="view" data-view={`work-${entry.id}`} data-at={`work-${entry.id}`} data-title={entry.title} hidden={view !== `work-${entry.id}`}><Entry entry={entry} /></div>)}
+  {work.map((entry) => <div class="view" data-view={`work-${entry.slug}`} data-at={`work-${entry.slug}`} data-title={entry.title} hidden={view !== `work-${entry.slug}`}><Entry entry={entry} /></div>)}
 
   <footer>
     <div data-only="work" hidden={kind !== 'work'}><Selector name="category" label="Category" options={filters} folds /></div>
     {readable(preview) && <div data-only="journal" hidden={kind !== 'journal'}><Selector name="topic" label="Topic" options={[{ id: 'all', name: 'All' }, ...topics.map((name) => ({ id: name.toLowerCase(), name }))]} /></div>}
     <p class="links" data-only="about" hidden={kind !== 'about'}>
-      <a class="draw" href={`mailto:${email}`}>Email</a><a class="draw" href="https://www.linkedin.com/in/dribeiro0/">LinkedIn</a><a class="draw" href="https://github.com/dribeiro0">GitHub</a>
+      <a class="draw" href={`mailto:${profile.email}`}>Email</a>{profile.links.map(({ name, href }) => <a class="draw" href={href}>{name}</a>)}
     </p>
     <div class="steps" data-only="entry" hidden={kind !== 'entry'}>
       <button type="button" data-step="-1"><span class="draw">Previous</span></button><button type="button" data-step="1"><span class="draw">Next</span></button>

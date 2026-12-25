@@ -1,0 +1,12 @@
+---
+// The words of a line in the Journal. They come as data from markdown.ts and are escaped here like any text.
+import type { Inline } from '../content/markdown';
+interface Props { of: Inline[] }
+---
+{Astro.props.of.map((part) => {
+  if (typeof part === 'string') return part;
+  if ('code' in part) return <code>{part.code}</code>;
+  if ('strong' in part) return <strong><Astro.self of={part.strong} /></strong>;
+  if ('em' in part) return <em><Astro.self of={part.em} /></em>;
+  return <a href={part.href} rel={part.href.startsWith('https:') ? 'noopener noreferrer' : undefined}><Astro.self of={part.link} /></a>;
+})}

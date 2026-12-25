@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "made-up-evening",
+  "title": "A made-up evening",
+  "start": "2027-01-05T18:30",
+  "end": "2027-01-05T20:00",
+  "zone": "America/New_York",
+  "url": "https://example.com/evening",
+  "location": "A public hall"
+}

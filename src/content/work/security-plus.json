@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "security-plus",
+  "slug": "security-plus",
+  "title": "Security+",
+  "summary": "CompTIA’s certification for the foundations of cybersecurity, exam SY0-701.",
+  "description": {
+    "outcome": "Earned 14 April 2026. Valid until April 2029."
+  },
+  "categories": [
+    "certifications"
+  ],
+  "date": "2026-04",
+  "cover": {
+    "file": "security-plus.webp",
+    "alt": "The words CompTIA, Security+, SY0-701 and April 2026"
+  },
+  "links": [
+    {
+      "name": "Credly",
+      "href": "https://www.credly.com/users/david-ribeiro1"
+    }
+  ]
+}

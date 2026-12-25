@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "pi-game",
+  "slug": "pi-game",
+  "title": "Pi Game",
+  "summary": "A Unity game across three versions, from a tabletop tank to multiplayer tag.",
+  "description": {
+    "problem": "Learning to make a game by making one, then making it again better."
+  },
+  "contributions": [
+    "Solo project. The latest version is a rebuild from scratch with its own movement and networking."
+  ],
+  "categories": [
+    "projects"
+  ],
+  "date": "2023-10",
+  "cover": {
+    "file": "pi-game.webp",
+    "alt": "A drawn slice of pie with cream, above the words Pi Game 2.0"
+  },
+  "links": [
+    {
+      "name": "GitHub",
+      "href": "https://github.com/dribeiro0/pi-game"
+    }
+  ]
+}
