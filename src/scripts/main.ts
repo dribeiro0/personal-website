@@ -1,7 +1,8 @@
 import { depth, isBelow, move, onDepth } from './depth';
 import { still } from './motion';
 import { onRoute } from './route';
-import { createScene, type Moment } from './scene';
+import { openScene } from './far';
+import type { Moment } from './scene';
 import { horizonOnPage } from './shaders';
 
 /** Seconds from the press until the words appear, and until the dark has gone. */
@@ -21,7 +22,7 @@ const index = document.querySelector<HTMLElement>('#index')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const plain = document.querySelector<HTMLElement>('#plain')!;
 /** Nothing yet, until the page itself has been painted. Null where this browser cannot draw it. */
-let view: ReturnType<typeof createScene> | undefined;
+let view: ReturnType<typeof openScene> | undefined;
 root.classList.add('early');
 
 const closed = () => root.classList.contains('closed');
@@ -148,7 +149,7 @@ onDepth((step) => { if (step === 'cross') ready(); redraw(); });
 /** Compiling keeps the graphics card busy, and it is needed for the page too. So the page goes first. */
 const side = () => (isBelow() ? 'below' : 'above');
 const begin = () => {
-  view = createScene(canvas, side());
+  view = openScene(canvas, side());
   if (!view) { root.classList.remove('early'); ready(); if (closed()) settle(); document.dispatchEvent(new Event('drawn')); }
 };
 let begun = false;
@@ -160,7 +161,7 @@ setTimeout(once, 3000);
 onRoute((now_) => { if (closed() && (now_.view || now_.resume)) settle(); });
 // The browser can take the graphics away, and give them back. Meanwhile plain gradients stand in
 canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; view = null; root.classList.add('plain', 'lost'); if (closed()) settle(); });
-canvas.addEventListener('webglcontextrestored', () => { view = createScene(canvas, side()); if (!view) return; root.classList.remove('lost'); root.classList.add('early'); redraw(); });
+canvas.addEventListener('webglcontextrestored', () => { view = openScene(canvas, side()); if (!view) return; root.classList.remove('lost'); root.classList.add('early'); redraw(); });
 // The graphics card is asked to get ready while nothing else is going on
 onRoute((now_) => {
   if (!now_.view || warmed) return;

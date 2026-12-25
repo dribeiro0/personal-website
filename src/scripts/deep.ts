@@ -12,7 +12,7 @@ export interface Below { clock: number; night: number; algae: number; seed: numb
 
 type Program = { use: () => void; at: (name: string) => WebGLUniformLocation | null; ready: () => boolean; done: () => boolean };
 
-export const createDeep = (gl: WebGL2RenderingContext, canvas: HTMLCanvasElement) => {
+export const createDeep = (gl: WebGL2RenderingContext, canvas: HTMLCanvasElement | OffscreenCanvas) => {
   // Lets the browser compile on its own time, where it can
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const compile = (vertexSource: string, fragment: string): Program => {

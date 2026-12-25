@@ -1,6 +1,5 @@
 import { createDeep } from './deep';
 import { course } from './course';
-import { canDraw } from './graphics';
 import { film, scene, vertex } from './shaders';
 
 /** The scene is soft, so it is worked out at a reduced size; the grain is always full size. */
@@ -23,12 +22,17 @@ export interface Moment {
   depth: number;
 }
 
+export type Side = 'above' | 'below';
+/** Width and height in the page's pixels, and how many of the screen's make one of them. */
+export type Size = [width: number, height: number, sharp: number];
+
 /**
- * Draws the ocean, the dark and the birds. Returns null where WebGL is missing, or so slow that the page would crawl.
+ * Draws the ocean, the dark and the birds. Returns null where WebGL is missing. Knows nothing of the page, because it
+ * may run in a worker: `measure` says how large the canvas is shown, and how sharp. See far.ts.
  * `first` says which water is in sight, so that nobody waits for the other one.
  */
-export function createScene(canvas: HTMLCanvasElement, first: 'above' | 'below') {
-  const gl = canDraw() ? canvas.getContext('webgl2', { alpha: false, antialias: false }) : null;
+export function createScene(canvas: HTMLCanvasElement | OffscreenCanvas, first: Side, measure: () => Size) {
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false }) as WebGL2RenderingContext | null;
   if (!gl) return null;
 
   // Lets the page show and answer while the graphics card gets ready. The first visit can take seconds
@@ -87,9 +91,10 @@ export function createScene(canvas: HTMLCanvasElement, first: 'above' | 'below')
   let rows = 0;
 
   const resize = () => {
-    scale = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(canvas.clientWidth * scale);
-    canvas.height = Math.round(canvas.clientHeight * scale);
+    const [width, height, sharp] = measure();
+    scale = Math.min(sharp || 1, 2);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
     const reduce = Math.min(1, SCENE_WIDTH / Math.max(canvas.width, canvas.height));
     columns = Math.ceil(canvas.width * reduce);
     rows = Math.ceil(canvas.height * reduce);
@@ -135,5 +140,7 @@ export function createScene(canvas: HTMLCanvasElement, first: 'above' | 'below')
   };
 
   resize();
-  return { draw, resize, ready, prepare: below.prepare, warm: (now: Moment) => below.warm({ ...now, seed: 0, open: 1 }), failed: below.failed };
+  /** One water alone. */
+  const is = (side: Side) => (side === 'below' ? below.state() : above());
+  return { draw, resize, ready, is, prepare: below.prepare, warm: (now: Moment) => below.warm({ ...now, seed: 0, open: 1 }), failed: below.failed };
 }
