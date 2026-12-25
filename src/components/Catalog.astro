@@ -1,6 +1,7 @@
 ---
 // The Journal's front: one sheet with the latest piece and everything before it. Until the
 // Journal opens, only its first words. See src/data/release.ts.
+import Signup from './Signup.astro';
 import { dayOf, longDate, months, type Piece } from '../data/journal';
 interface Props { base: string; pieces: Piece[] }
 const { base, pieces } = Astro.props;
@@ -42,11 +43,16 @@ const keys = (piece: Piece) => piece.topics.map((topic) => topic.toLowerCase()).
       <p><span class="prompt">dribeiro@ocean:~$</span> <span class="typed">cd journal</span><span class="cursor"></span><span class="rest"></span></p>
       <p class="answer">Coming soon.<span class="cursor"></span></p>
     </div>
+    <Signup />
   </div>
 )}
 
 <style>
-  .soon { display: grid; place-items: center; height: 100%; padding: 0 var(--gutter); }
+  /* The two lines are in the very middle. The form hangs below them, and only moves them where a low window leaves it no room */
+  .soon { display: grid; grid-template: minmax(0, 1fr) auto minmax(max-content, 1fr) / minmax(0, 1fr) auto minmax(0, 1fr); height: 100%; padding: 0 var(--gutter); overflow: auto; scrollbar-width: none; }
+  .soon .shell { grid-area: 2 / 2; }
+  .soon > :global(.signup) { grid-area: 3 / 1 / 4 / 4; justify-self: center; }
+  @media (max-height: 560px) { .soon { grid-template-rows: 0 auto auto; } }
   .shell { font: 400 clamp(0.78rem, 1.75vw, 1.7rem)/1.8 var(--mono); letter-spacing: 0; text-transform: none; }
   .prompt { color: var(--mute); }
   /* Takes no room, so nothing shifts while it moves */

@@ -1,0 +1,22 @@
+/** What the page and the Worker both know. Everything here is public. */
+export const ADDRESS = '/api/newsletter/subscribe';
+/** Named in Turnstile when the token is made, and checked when it is redeemed. */
+export const ACTION = 'subscribe';
+/** Where on the site someone signed up. */
+export const SOURCES = ['journal'] as const;
+export type Source = (typeof SOURCES)[number];
+export interface Subscription { email: string; source: Source }
+
+/** Published by Cloudflare for testing: it always passes, on any host, and only makes a token that no real secret accepts. */
+export const TEST_KEY = '1x00000000000000000000AA';
+/**
+ * Turnstile's site key for each host. The same files are served to staging and production, so the browser chooses.
+ * A host that is not here says that signing up is not possible yet. Add one with its HOSTNAMES in wrangler.jsonc:
+ *   'd-ribeiro.com': '0x...',
+ */
+const siteKeys: Partial<Record<string, string>> = {
+  localhost: TEST_KEY,
+  '127.0.0.1': TEST_KEY,
+};
+export const hosts = Object.keys(siteKeys);
+export const siteKeyFor = (host: string) => (Object.hasOwn(siteKeys, host) ? siteKeys[host] : undefined);

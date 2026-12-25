@@ -1,0 +1,56 @@
+---
+// A quiet way to be told when there is something new. Shown below the typed answer of the Journal, and
+// only once signup.ts is there to run it: a form that leads nowhere is worse than none.
+---
+<div class="signup">
+  <p class="lead" id="signup-lead" hidden>Updates on what I'm building, writing, and working toward.</p>
+  <form novalidate hidden>
+    <input id="signup-email" name="email" type="email" required maxlength="254" aria-label="Your email address" placeholder="Your email address" autocomplete="email" autocapitalize="off" spellcheck="false" aria-describedby="signup-lead signup-note signup-said" />
+    <button type="submit" aria-label="Subscribe"><span aria-hidden="true">→</span></button>
+  </form>
+  {/* Read out when it changes. It takes the place of the note */}
+  <p class="told" id="signup-said" role="status" tabindex="-1"></p>
+  {/* Only when Cloudflare wants to see a person press something */}
+  <div class="check" hidden></div>
+  <p class="note" id="signup-note" hidden>Occasional updates. Unsubscribe anytime. <a href="/privacy" target="_self">Privacy</a></p>
+  <p class="none" hidden>Signing up for updates is not possible yet.</p>
+  <noscript><p>Signing up for updates needs JavaScript.</p></noscript>
+</div>
+
+<script>
+  // Its own file, and only where there is a form. Written as an import, so it is never put into the page itself: the headers would refuse it
+  if (document.querySelector('.signup')) import('../scripts/signup');
+</script>
+
+<style>
+  .signup { width: 100%; max-width: 36rem; padding-top: 1rem; font: 400 0.9375rem/1.5 var(--sans); letter-spacing: 0; text-align: center; text-transform: none; transition: opacity 0.9s var(--ease) 0.5s; }
+  /* Not before the shell has answered. See journal.ts */
+  :global([data-line]) + .signup { opacity: 0; visibility: hidden; transition: none; }
+  .lead { margin-bottom: 0.6rem; text-wrap: balance; }
+  .note, .none { color: var(--mute); }
+  form { display: flex; border: 1px solid color-mix(in srgb, var(--ink) 55%, var(--paper)); transition: border-color 0.3s var(--ease); }
+  form:focus-within { border-color: var(--ink); }
+  /* Never below 16 pixels, or a phone zooms in */
+  input { flex: 1; min-width: 0; height: 3rem; padding: 0 0 0 1.1rem; border: 0; border-radius: 0; background: none; color: inherit; font: 400 1rem/1.5 var(--sans); letter-spacing: 0; }
+  input::placeholder { color: var(--mute); opacity: 1; }
+  /* The frame around both says where one types */
+  :global(#panel) input:focus-visible { outline: none; }
+  form:has(input:focus-visible) { box-shadow: inset 0 0 0 1px var(--ink); }
+  form:has([aria-invalid='true']) { border-style: dashed; }
+  /* The browser paints a remembered address in its own colours */
+  input:autofill { -webkit-text-fill-color: var(--ink); caret-color: var(--ink); transition: background-color 1e6s; }
+  button { flex: none; width: 3.25rem; font: 500 1.125rem/1 var(--sans); }
+  button span { display: inline-block; transition: transform 0.3s var(--ease); }
+  button:hover span { transform: translateX(0.2em); }
+  button[aria-disabled='true'] { cursor: default; opacity: 0.75; }
+  .note, .told { margin-top: 0.6rem; text-wrap: balance; }
+  .told:empty, .told:not(:empty) ~ .note { display: none; }
+  :global(#panel) .told:focus { outline: none; }
+  .check { margin-top: 0.75rem; }
+  /* A phone, and a laptop's low window: closer together, so that the two lines can stay in the middle */
+  @media (min-height: 561px) and (max-width: 760px), (min-height: 561px) and (max-height: 760px) { .signup { padding-top: 0.75rem; font-size: 0.875rem; } .lead { margin-bottom: 0.5rem; } .note, .told { margin-top: 0.4rem; } input { height: 2.75rem; } }
+  @media (min-width: 761px) and (min-height: 561px) and (max-height: 760px) { .signup { padding-top: 0.25rem; } .lead { margin-bottom: 0.35rem; } .note, .told { margin-top: 0.25rem; } }
+  .note a { text-decoration: underline; }
+  @media (prefers-reduced-motion: reduce) { form, button span { transition: none; } }
+  @media (forced-colors: active) { form:has(input:focus-visible) { outline: 2px solid; } }
+</style>

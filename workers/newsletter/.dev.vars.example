@@ -1,0 +1,5 @@
+# The names of the secrets that staging and production need. The values here are made up.
+# The local environment needs none of them. Real ones are set with `wrangler secret put`, see docs/newsletter.md.
+TURNSTILE_SECRET="made-up"
+BEEHIIV_API_KEY="made-up"
+BEEHIIV_PUBLICATION_ID="pub_00000000-0000-0000-0000-000000000000"

@@ -78,7 +78,7 @@ export const look = async (base, { folder, access, newsletter = false } = {}) =>
     if (path) await read(path, async (answer) => {
       const body = Buffer.from(await answer.arrayBuffer());
       if (answer.status !== 200) return wrong(`${path} answers ${answer.status}`);
-      if (hash && sha256(body) !== hash) wrong(`${path} is not the file that was released${name.endsWith('.html') ? '. If every page says so, Cloudflare changes them on the way: Email Address Obfuscation has to be off' : ''}`);
+      if (hash && sha256(body) !== hash) wrong(`${path} is not the file that was released${name.endsWith('.html') ? '. If every page says so, Cloudflare changes them on the way: Email Address Obfuscation and Web Analytics have to be off' : ''}`);
       if (folder) headers(path, answer);
     });
   });

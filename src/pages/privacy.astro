@@ -1,0 +1,54 @@
+---
+// What is kept about whom. A plain page like 404.astro, on paper, because it is there to be read.
+// Every sentence must stay true: see docs/newsletter.md, "Privacy page", before changing what the site does.
+import '../styles/global.css';
+import { profile } from '../data/profile';
+const changed = '2026-12-25', shown = '25 December 2026';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Privacy · David Ribeiro</title>
+    <meta name="description" content="What this site and its newsletter keep about you, and how to have it removed." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>try { if (localStorage.getItem('appearance') === 'night') document.documentElement.classList.add('night'); } catch {}</script>
+  </head>
+  <body>
+    <main>
+      <p class="top"><a href="/">David Ribeiro</a><a href="/journal">Journal</a></p>
+      <h1 class="said">Privacy</h1>
+
+      <h2>Visiting the site</h2>
+      <p>This site has no analytics, no advertising and no accounts, and it sets no cookies. Your browser remembers a few settings, such as day or night and whether you have seen the entrance. They stay on your device.</p>
+      <p>The site is delivered by Cloudflare, which handles your IP address and browser details to do that and to keep attacks away.</p>
+
+      <h2>Signing up for the newsletter</h2>
+      <p>It is up to you, and nothing else on the site depends on it. If you sign up, this is kept: your email address, the page you signed up on, and when. It is used to send you Journal entries, Work updates, and occasional personal or entrepreneurial updates. It is not sold, and not used for anything else.</p>
+      <p>You are subscribed only after you press the link in the confirmation email. If you never press it, you get no newsletter.</p>
+      <p><a href="https://www.beehiiv.com/privacy">beehiiv</a> keeps the list and sends the emails on my behalf. It may record whether an email was opened and which links were pressed.</p>
+      <p><a href="https://www.cloudflare.com/turnstile-privacy-policy/">Cloudflare Turnstile</a> checks that a person is signing up. It is loaded only when you start to use the form, and it looks at signals such as your IP address and browser. Your IP address is also used for a moment to limit repeated attempts. I do not keep it.</p>
+
+      <h2>Leaving, and what is kept</h2>
+      <p>Every newsletter has a link to unsubscribe. After that your address stays on the list only as unsubscribed, so that nobody can sign you up again without you.</p>
+      <p>To see what is kept about you, to correct it, to have it deleted, or to come back after leaving, write to <a href={`mailto:${profile.email}`}>{profile.email}</a>. Your data is kept until you ask for it to be deleted, or until the newsletter ends.</p>
+
+      <p class="changed">Last changed <time datetime={changed}>{shown}</time>.</p>
+    </main>
+  </body>
+</html>
+<style>
+  body { background: var(--paper); }
+  main { max-width: 40rem; min-height: 100vh; min-height: 100svh; margin: 0 auto; padding: clamp(1.5rem, 6vh, 4rem) 1.5rem 4rem; font: 400 1.0625rem/1.62 var(--read); }
+  .top, h1, h2 { font-family: var(--sans); letter-spacing: 0.165em; text-transform: uppercase; }
+  .top { display: flex; justify-content: space-between; margin: 0 -0.75rem; font-weight: 500; font-size: 0.75rem; }
+  .top a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; text-decoration: none; }
+  .top a:hover { text-decoration: underline; }
+  h1.said { position: static; width: auto; height: auto; margin-top: clamp(2rem, 8vh, 5rem); overflow: visible; clip-path: none; white-space: normal; font-weight: 700; font-size: clamp(1.4rem, 3vw, 2rem); }
+  h2 { margin: 2.5rem 0 0.75rem; font-weight: 700; font-size: 0.75rem; line-height: 1.6; }
+  h2 ~ p { text-wrap: pretty; overflow-wrap: anywhere; }
+  p + p { margin-top: 1em; }
+  p.changed { margin-top: 2.5rem; color: color-mix(in srgb, var(--ink) 62%, var(--paper)); font-size: 0.9rem; }
+</style>

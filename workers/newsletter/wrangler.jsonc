@@ -1,0 +1,40 @@
+// The newsletter's Worker, apart from the site's. See docs/newsletter.md.
+// Always name an environment. Without one this is a Worker that no address leads to and that turns everyone away.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "newsletter",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Only the routes below lead here
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": {
+    // Invocation logs would keep each visitor's IP, from the headers. Only what handler.ts reports is kept
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "env": {
+    // On a computer and in CI: nothing is sent anywhere, and nobody is written to
+    "local": {
+      "name": "newsletter-local",
+      "main": "src/local.ts",
+      "ratelimits": [{ "name": "LIMITER", "namespace_id": "3401", "simple": { "limit": 10, "period": 60 } }]
+    },
+    // Each host also needs its site key in src/shared.ts. Until then its page says that signing up is not possible yet
+    "staging": {
+      "name": "newsletter-staging",
+      "routes": [{ "pattern": "staging.d-ribeiro.com/api/newsletter/*", "zone_name": "d-ribeiro.com" }],
+      "vars": { "HOSTNAMES": "staging.d-ribeiro.com" },
+      "secrets": { "required": ["TURNSTILE_SECRET", "BEEHIIV_API_KEY", "BEEHIIV_PUBLICATION_ID"] },
+      "ratelimits": [{ "name": "LIMITER", "namespace_id": "3402", "simple": { "limit": 10, "period": 60 } }]
+    },
+    "production": {
+      "name": "newsletter-production",
+      "routes": [{ "pattern": "d-ribeiro.com/api/newsletter/*", "zone_name": "d-ribeiro.com" }],
+      "vars": { "HOSTNAMES": "d-ribeiro.com" },
+      "secrets": { "required": ["TURNSTILE_SECRET", "BEEHIIV_API_KEY", "BEEHIIV_PUBLICATION_ID"] },
+      "ratelimits": [{ "name": "LIMITER", "namespace_id": "3403", "simple": { "limit": 10, "period": 60 } }]
+    }
+  }
+}
