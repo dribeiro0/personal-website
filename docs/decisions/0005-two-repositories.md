@@ -6,7 +6,7 @@
 
 | Repository | Holds | Who reads it |
 |---|---|---|
-| **personal-website-public**, this one | The site and its drawing, published content, approved pictures and résumé, the newsletter's Worker, schemas, tests, workflows, these documents, version tags | Everyone |
+| **personal-website**, this one | The site and its drawing, published content, approved pictures and résumé, the newsletter's Worker, schemas, tests, workflows, these documents, version tags | Everyone |
 | **personal-website-admin** | Where development began, with its full history, issues and session notes. Drafts and private documents. Later the private side of [0001](0001-public-and-private-apart.md) | David |
 
 - This repository is the source of the site. It is built, tested and released from here and needs nothing from the other.
