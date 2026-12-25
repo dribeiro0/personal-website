@@ -1,5 +1,6 @@
 /** Words that lie on the water: the pointer pushes them as it passes, and they float back. */
 import { still } from './motion';
+import { covered } from './panel';
 
 /** How far around the pointer words are pushed, in pixels, and the furthest one can go. */
 const REACH = 150;
@@ -39,7 +40,7 @@ const tick = (now: number) => {
   if (busy || Math.abs(at.vx) + Math.abs(at.vy) > 0.5) frame = requestAnimationFrame(tick);
 };
 addEventListener('pointermove', (event) => {
-  if (!words.length || event.pointerType === 'touch') return;
+  if (!words.length || still.matches || covered() || event.pointerType === 'touch') return;
   at = { x: event.clientX, y: event.clientY, vx: at.vx + event.movementX * 1.2, vy: at.vy + event.movementY * 1.2 };
   if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
 });
@@ -57,5 +58,5 @@ export const float = (elements: Iterable<HTMLElement> = []) => {
   words = still.matches ? [] : [...elements].map((element) => ({ element, x: 0, y: 0, dx: 0, dy: 0, vx: 0, vy: 0 }));
   measure();
 };
-addEventListener('resize', () => { if (words.length) measure(); });
+addEventListener('resize', () => { if (words.length && !covered()) measure(); });
 addEventListener('scroll', () => { if (words.length) measure(); }, { capture: true, passive: true });

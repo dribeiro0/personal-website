@@ -1,0 +1,8 @@
+---
+// Every address of the site is this one page, opened at a different place.
+import Site from '../layouts/Site.astro';
+import { addresses } from '../data/addresses';
+export const getStaticPaths = () => Object.entries(addresses()).map(([path, page]) => ({ params: { path: path || undefined }, props: page }));
+const page = Astro.props;
+---
+<Site {...page} />

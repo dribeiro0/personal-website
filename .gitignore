@@ -19,3 +19,10 @@ references/*
 
 # Design checkpoints: local only
 .snapshots/
+
+# The real résumé stays on this computer until David decides to publish one
+public/resume.pdf
+
+# Test output
+test-results/
+playwright-report/

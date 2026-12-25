@@ -1,4 +1,4 @@
-/** Shaders for water.ts. Everywhere, 0,0 is the top left of the card. */
+/** Shaders for water.ts. Everywhere, 0,0 is the top left of the card. What the light is made of also serves the sea below. */
 
 export const screen = `#version 300 es
 layout(location = 0) in vec2 point;
@@ -24,12 +24,8 @@ void main() {
   next = vec4(clamp(height, -2., 2.), here.x, max(here.z * .955, ball), 1);
 }`;
 
-/** Light that has come through moving water: it falls from above in streaks and pools below. */
-export const light = `#version 300 es
-precision highp float;
-in vec2 uv; out vec4 colour;
-uniform sampler2D map; uniform vec2 size; uniform float time;
-vec2 spin(vec2 cell, float t) {
+/** What that light is made of. The same on the Journal's cards and in the sea around them, see deep-shaders.ts. */
+export const lightKit = `vec2 spin(vec2 cell, float t) {
   vec3 q = fract(vec3(cell.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33);
   float turn = fract((q.x + q.y) * q.z) * 6.2832 + t; return vec2(cos(turn), sin(turn));
 }
@@ -45,7 +41,14 @@ float gather(vec2 p, float t) {
   float a = 1. - abs(flow(bent, t * .9)) * 2.3, b = 1. - abs(flow(bent * 1.7 + 5.3, -t)) * 2.1;
   a = max(a, 0.); b = max(b, 0.);
   return a * a * a * .62 + b * b * b * b * .3 + a * a * b * b * .5;
-}
+}`;
+
+/** Light that has come through moving water: it falls from above in streaks and pools below. */
+export const light = `#version 300 es
+precision highp float;
+in vec2 uv; out vec4 colour;
+uniform sampler2D map; uniform vec2 size; uniform float time;
+${lightKit}
 void main() {
   vec2 d = 2. / vec2(textureSize(map, 0));
   vec2 slope = vec2(texture(map, uv + vec2(d.x, 0)).x - texture(map, uv - vec2(d.x, 0)).x, texture(map, uv + vec2(0, d.y)).x - texture(map, uv - vec2(0, d.y)).x);
@@ -71,11 +74,11 @@ uniform sampler2D wakeMap, lightMap; uniform vec3 paper; uniform float night, am
 void main() {
   vec4 water = texture(wakeMap, uv); vec3 lit = texture(lightMap, uv).rgb;
   float glow = water.z, near = min(amount + glow * .35, 1.);
-  // White paper can't be brighter, so by day the water is a faint shade that the light cuts through
+  // Light brightens the solid sheet and shades it between. The darker sheet of the night only takes light
   float reach = .35 + .65 * max(1. - smoothstep(0., .85, uv.y), smoothstep(.45, 1., uv.y));
-  vec3 day = paper - near * reach * vec3(.042, .024, .014) * (1. - lit) - glow * vec3(.015, .008, .004);
-  vec3 dark = paper + near * reach * lit * vec3(.046, .064, .078) + glow * vec3(.009, .013, .018);
-  vec3 c = mix(day, dark, smoothstep(.2, .8, night)) + clamp(water.x, -1., 1.) * .003;
+  vec3 day = near * reach * vec3(.072, .084, .086) * (lit - .26) + glow * vec3(.018, .023, .025);
+  vec3 dark = near * reach * lit * vec3(.060, .084, .102) + glow * vec3(.014, .021, .030);
+  vec3 c = paper + mix(day, dark, smoothstep(.6, .82, night)) + clamp(water.x, -1., 1.) * .003;
   // A little grain keeps such soft shades from showing steps
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy + mod(floor(time * 12.), 8.) * 5.588, vec2(.06711056, .00583715))));
   colour = vec4(c + (grain - .5) / 128., 1);

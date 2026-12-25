@@ -2,8 +2,11 @@
 import { float } from './float';
 import { enterJournal } from './journal';
 import { createGallery } from './gallery';
+import { forget, restore, row } from './keep';
 import { boxOf, fade, landAll, letters, rise, still, travel, whereIs, type Box, type Trip } from './motion';
-import { current, onArrive, onSwap, show } from './panel';
+import { covered, current, onArrive, onSwap } from './panel';
+import { show } from './route';
+import { connect } from './selector';
 
 const panel = document.querySelector<HTMLDialogElement>('#panel')!;
 const work = panel.querySelector<HTMLElement>('.work')!;
@@ -16,10 +19,11 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 /** Left and right alone. With Alt or Ctrl they belong to the browser. */
 const arrow = (event: KeyboardEvent) => (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ? undefined : { ArrowRight: 1, ArrowLeft: -1 }[event.key]);
 const two = (n: number) => String(n).padStart(2, '0');
+work.dataset.mode = 'gallery';
 const mode = () => work.dataset.mode!;
 const visible = () => entries.filter((entry) => !entry.hidden);
 const frameOf = (entry: Element) => entry.querySelector<HTMLElement>('.frame')!;
-const viewOf = (name: string) => panel.querySelector<HTMLElement>(`[data-view="${name}"]`)!;
+const viewOf = (name: string) => panel.querySelector<HTMLElement>(`[data-view="${name.startsWith('journal-') ? 'reading' : name}"]`)!;
 const entryOf = (view: string) => work.querySelector<HTMLElement>(`[data-to="${view}"]`)!.closest<HTMLElement>('li')!;
 
 const gallery = createGallery(stage, (at, total, along) => {
@@ -28,6 +32,8 @@ const gallery = createGallery(stage, (at, total, along) => {
   work.querySelector('.at')!.textContent = two(at + 1);
   work.querySelector('.of')!.textContent = two(total);
 });
+
+row.now = gallery.place;
 
 /** Steady pseudo-random numbers, so an entry always lands in the same place. */
 const chance = (n: number, k: number) => { const s = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -124,32 +130,16 @@ for (const entry of entries) {
   });
 }
 
-const connect = (name: string, set: (value: string) => void) => {
-  const group = panel.querySelector<HTMLElement>(`[data-selector="${name}"]`)!;
-  const options = [...group.querySelectorAll('button')];
-  const pressed = (option: Element) => option.getAttribute('aria-pressed') === 'true';
-  for (const option of options) {
-    option.addEventListener('click', () => {
-      if (pressed(option)) return;
-      // The old name stays open until the pointer leaves, so nothing slides under it
-      if (group.matches(':hover')) options.find(pressed)?.classList.add('shown');
-      for (const other of options) other.setAttribute('aria-pressed', String(other === option));
-      if (group.scrollWidth > group.clientWidth) group.scrollTo({ left: option.offsetLeft - (group.clientWidth - option.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' });
-      rearrange(() => set(option.value));
-    });
-    // Moving, not merely lying where the control appeared
-    option.addEventListener('pointermove', () => option.classList.add('shown'));
-  }
-  group.addEventListener('pointerleave', () => { for (const option of options) option.classList.remove('shown'); });
-};
-connect('mode', (value) => { work.dataset.mode = value; });
-connect('category', (category) => {
+connect('mode', (value) => rearrange(() => { work.dataset.mode = value; }), true);
+connect('category', (category) => rearrange(() => {
   for (const entry of entries) entry.hidden = category !== 'all' && !entry.dataset.in!.split(' ').includes(category);
   const shown = visible().length;
   work.querySelector('#count')!.textContent = `${shown} ${shown === 1 ? 'entry' : 'entries'}`;
   gallery.reset();
+  if (row.at) { gallery.begin(row.at); row.at = undefined; }
   markYears();
-});
+}), true);
+if (row.at) { gallery.begin(row.at); row.at = undefined; }
 markYears();
 // Only when the size really changes. Being hidden and shown again is not a change
 let size = '';
@@ -158,12 +148,12 @@ new ResizeObserver(() => {
   if (!work.clientWidth || now === size) return;
   const first = !size;
   size = now;
-  if (!first) { landAll(); arrange(); }
+  if (!first) { landAll(); arrange(); if (covered()) gallery.pause(); }
 }).observe(work);
 
 // Arrow keys move the gallery, as long as nothing else wants them
 addEventListener('keydown', (event) => {
-  if (!panel.open || current() !== 'work' || mode() !== 'gallery') return;
+  if (!panel.open || covered() || current() !== 'work' || mode() !== 'gallery') return;
   const by = arrow(event);
   if (by) { event.preventDefault(); gallery.move(by); }
 });
@@ -190,10 +180,12 @@ onSwap((from, to) => {
   }
   landAll();
 });
-onArrive((from, to) => {
+// The first view after a reload is found as it was left
+onArrive((from, to, there) => { arrived(from, to, there); restore(); if (from) forget(); });
+const arrived = (from: string | undefined, to: string, there: boolean) => {
   const view = viewOf(to);
   // Once the words have come up, they lie on the water
-  if (to !== 'work' && to !== 'journal' && !still.matches) floating = window.setTimeout(() => {
+  if (to !== 'work' && !(to.startsWith('journal') && view.dataset.view !== 'journal') && !still.matches) floating = window.setTimeout(() => {
     const lines = [...view.querySelectorAll<HTMLElement>('h2:not(.unseen), .floats')].flatMap((line) => [...letters(line)]);
     float([...lines, ...view.querySelectorAll<HTMLElement>('#days li, .week li, dt, dd, .summary')]);
   }, 1250);
@@ -202,7 +194,7 @@ onArrive((from, to) => {
     if (back && mode() === 'gallery') { arrange(); gallery.reveal(back, true); } else arrange();
     if (back) point(back);
     if (back && mode() !== 'gallery') back.scrollIntoView({ block: 'nearest' });
-    if (still.matches) return;
+    if (still.matches || there) return;
     const list = visible().filter((entry) => showsImage(entry) && seen(boxOf(frameOf(entry))));
     const width = boxOf(panel).width;
     travel(list.map((entry, i) => {
@@ -216,7 +208,8 @@ onArrive((from, to) => {
     fade(work.querySelectorAll('.progress'), { delay: 500 });
     return;
   }
-  if (to === 'journal') { enterJournal(); return; }
+  if (to.startsWith('journal')) { enterJournal(from, to, there); return; }
+  if (there) return;
   if (!to.startsWith('work-')) { speak(view, 60); fade(view.querySelectorAll('#days li, .week li'), { delay: 260, step: 9 }); return; }
   const frame = frameOf(view);
   if (from === 'work' && carried) travel([{ frame, from: carried, to: boxOf(frame), colour: true }], 820);
@@ -228,16 +221,23 @@ onArrive((from, to) => {
     frame.firstElementChild?.animate([{ transform: `translateX(${ahead ? 8 : -8}%) scale(1.08)` }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(0.22, 0.7, 0.12, 1)', fill: 'backwards' });
   }
   speak(view, from === 'work' ? 360 : 180);
-});
+};
+
+// Behind the résumé the row waits where it was, without drifting on
+document.addEventListener('covered', () => gallery.pause());
+document.addEventListener('uncovered', () => { if (current() === 'work') gallery.resume(); });
 
 // From an entry, Previous and Next follow the category being shown, and go round
 const turn = (by: number) => {
   const list = visible().map((entry) => entry.querySelector<HTMLElement>('[data-to]')!.dataset.to!);
-  show(list[mod(list.indexOf(current()) + by, list.length)]);
+  // An entry outside the chosen category: from there one enters the list at its nearer end
+  const here = list.indexOf(current());
+  // In place of this one, so that Back leads out and not through every entry
+  show(list[mod(here < 0 ? (by > 0 ? 0 : -1) : here + by, list.length)], { replace: true });
 };
 for (const button of panel.querySelectorAll<HTMLElement>('[data-step]')) button.addEventListener('click', () => turn(Number(button.dataset.step)));
 addEventListener('keydown', (event) => {
-  if (!panel.open || !current().startsWith('work-')) return;
+  if (!panel.open || covered() || !current().startsWith('work-')) return;
   const by = arrow(event);
   if (by) { event.preventDefault(); turn(by); }
 });

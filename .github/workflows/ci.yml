@@ -40,9 +40,10 @@ jobs:
       - name: Build
         run: npm run build
 
-      # There are no tests yet. This step does nothing until a "test" script exists.
+      # Runs against the build above, in the Chrome that the runner already has.
+      # The real résumé is not in the repository. The tests use a made-up document.
       - name: Test
-        run: npm test --if-present
+        run: npm test
 
       # Last, so a new advisory never hides a type or build failure.
       # Moderate and low advisories are listed but do not fail the run.

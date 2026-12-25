@@ -1,5 +1,7 @@
+import { createDeep } from './deep';
+import { course } from './course';
+import { canDraw } from './graphics';
 import { film, scene, vertex } from './shaders';
-import type { Resting } from './birds';
 
 /** The scene is soft, so it is worked out at a reduced size; the grain is always full size. */
 const SCENE_WIDTH = 1280;
@@ -17,13 +19,17 @@ export interface Moment {
   night: number;
   /** 0 to 1 as the glowing algae wake. */
   algae: number;
+  /** 0 above the water, 1 below it. */
+  depth: number;
 }
 
-/** Draws the ocean, the dark and the birds. Returns null where WebGL is missing. */
+/** Draws the ocean, the dark and the birds. Returns null where WebGL is missing, or so slow that the page would crawl. */
 export function createScene(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
+  const gl = canDraw() ? canvas.getContext('webgl2', { alpha: false, antialias: false }) : null;
   if (!gl) return null;
 
+  // Lets the page show and answer while the graphics card gets ready. The first visit can take seconds
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const program = (fragment: string) => {
     const linked = gl.createProgram()!;
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
@@ -31,28 +37,37 @@ export function createScene(canvas: HTMLCanvasElement) {
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       gl.attachShader(linked, shader);
-      if (import.meta.env.DEV && !gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
     }
     gl.linkProgram(linked);
-    if (!gl.getProgramParameter(linked, gl.LINK_STATUS)) return null;
     const found = new Map<string, WebGLUniformLocation | null>();
     const at = (name: string) => {
       if (!found.has(name)) found.set(name, gl.getUniformLocation(linked, name));
       return found.get(name)!;
     };
-    return { use: () => gl.useProgram(linked), at };
+    return {
+      use: () => gl.useProgram(linked), at,
+      done: () => !parallel || Boolean(gl.getProgramParameter(linked, parallel.COMPLETION_STATUS_KHR)),
+      good: () => { const good = gl.getProgramParameter(linked, gl.LINK_STATUS) as boolean; if (!good && import.meta.env.DEV) for (const one of gl.getAttachedShaders(linked) ?? []) console.error(gl.getShaderInfoLog(one)); return good; },
+    };
   };
   const world = program(scene);
   const print = program(film);
-  if (!world || !print) return null;
+  let state: 'waiting' | 'good' | 'bad' = 'waiting';
+  /** Asks without waiting for the answer. */
+  const ready = (down = false) => {
+    if (down && !below.done()) return 'waiting';
+    if (state === 'waiting' && world.done() && print.done()) state = world.good() && print.good() ? 'good' : 'bad';
+    return state;
+  };
 
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  const picture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, picture);
   for (const [name, value] of [
     [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
     [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
   ]) gl.texParameteri(gl.TEXTURE_2D, name, value);
-  const picture = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture;
   const target = gl.createFramebuffer();
+  const below = createDeep(gl, canvas);
 
   let scale = 1;
   let columns = 0;
@@ -84,26 +99,28 @@ export function createScene(canvas: HTMLCanvasElement) {
    * The birds and the dark are drawn every time. Sky and sea change slowly, so they can
    * skip turns: pass renew only when they should be redrawn.
    */
-  const draw = (now: Moment, renew = true, resting?: Resting) => {
+  const draw = (now: Moment, renew = true, step = 0) => {
+    if (ready() !== 'good') return;
+    const seed = Math.floor((now.clock + now.wait) * 12) % 97;
+    const way = course(now.depth), down = now.depth > 0 && below.able();
+    // Only one water is ever drawn. They change places in the dark
+    if (down && way.below) { below.draw({ ...now, seed, open: way.open }, renew, step, scale); return; }
     if (renew) drawWorld(now);
-
+    const time = down ? Math.min(way.entrance, now.time) : now.time, dim = down ? way.line : 1;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     print.use();
+    gl.uniform1f(print.at('uDim'), dim);
     gl.uniform2f(print.at('uSize'), canvas.width, canvas.height);
     gl.uniform1f(print.at('uScale'), scale);
-    gl.uniform1f(print.at('uTime'), now.time);
+    gl.uniform1f(print.at('uTime'), time);
     gl.uniform1f(print.at('uClock'), now.clock);
     gl.uniform1f(print.at('uNotice'), now.notice);
     gl.uniform1f(print.at('uNight'), now.night);
-    gl.uniform1f(print.at('uSeed'), Math.floor((now.clock + now.wait) * 12) % 97);
-    if (resting) {
-      gl.uniform4fv(print.at('uPerch'), resting.perch);
-      gl.uniform4fv(print.at('uPose'), resting.pose);
-    }
+    gl.uniform1f(print.at('uSeed'), seed);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
   resize();
-  return { draw, resize };
+  return { draw, resize, ready, prepare: below.prepare, warm: (now: Moment) => below.warm({ ...now, seed: 0, open: 1 }), dives: below.able };
 }

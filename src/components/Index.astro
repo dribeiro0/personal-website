@@ -5,29 +5,39 @@
 import '@fontsource-variable/inter-tight/wght.css';
 import '@fontsource-variable/source-serif-4/wght.css';
 import About from './About.astro';
+import Catalog from './Catalog.astro';
 import Entry from './Entry.astro';
 import Journal from './Journal.astro';
 import Selector from './Selector.astro';
 import Work from './Work.astro';
+import { journal, readable, topics } from '../data/journal';
 import { categories, modes, work } from '../data/work';
 import { names, now } from '../data/words';
 
-const sections = ['Work', 'Journal', 'About'];
+/** What is open, for visitors without scripts. With them, panel.ts takes over from here. */
+interface Props { view?: string; preview: boolean }
+const { view: asked, preview } = Astro.props;
+const view = asked === 'resume' ? undefined : asked;
+const kind = view?.startsWith('work-') ? 'entry' : view?.startsWith('journal-') ? 'reading' : view;
+const base = preview ? '/preview' : '';
+const sections = ['Journal', 'Work', 'About'];
+const pieces = journal(preview);
 ---
-<button id="index" type="button" aria-haspopup="dialog" aria-label={now.openLabel}>{now.open}</button>
+<a id="index" href={`${base}/about`} aria-label={now.openLabel}>{now.open}</a>
 
-<dialog id="panel" aria-label="Work, Journal and About">
-  <!-- Water, light and the drawn images, under everything else. See water.ts -->
+<dialog id="panel" aria-label="Work, Journal and About" open={Boolean(view)} data-kind={kind}>
+  {/* Water, light and the drawn images, under everything else. See water.ts */}
   <canvas id="water" aria-hidden="true"></canvas>
   <header>
     <div class="left">
-      <p class="who">{names.map((name, i) => <span aria-hidden={i ? 'true' : undefined}>{name}</span>)}</p>
-      <button class="back" type="button" hidden><span class="to" aria-hidden="true">←</span> <span class="draw">Work</span></button>
+      <p class="who" hidden={kind === 'entry'}>{names.map((name, i) => <span aria-hidden={i ? 'true' : undefined}>{name}</span>)}</p>
+      <a class="back" href={`${base}/work`} hidden={kind !== 'entry'}><span class="to" aria-hidden="true">←</span> <span class="draw">Work</span></a>
+      {readable(preview) && <a class="all" href={`${base}/journal`} data-only="reading" hidden={kind !== 'reading'}><span class="to" aria-hidden="true">←</span> <span class="draw">All writing</span></a>}
     </div>
-    <div class="modes" data-only="work"><Selector name="mode" label="Viewing mode" options={modes} /></div>
+    <div class="modes" data-only="work" hidden={kind !== 'work'}><Selector name="mode" label="Viewing mode" options={modes} /></div>
     <nav aria-label="Sections">
-      {sections.map((name) => <button type="button" data-section={name.toLowerCase()}><span class="draw">{name}</span></button>)}
-      <button class="appearance" type="button" aria-label="Night">
+      {sections.map((name) => { const id = name.toLowerCase(); return <a href={`${base}/${id}`} data-section={id} aria-current={view === id ? 'page' : undefined}><span class="draw">{name}</span></a>; })}
+      <button class="appearance" type="button" aria-label="Switch to night">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 1.25a6.75 6.75 0 0 1 0 13.5z" fill="currentColor" /></svg>
       </button>
       <button class="close" type="button" aria-label="Close">
@@ -37,32 +47,33 @@ const sections = ['Work', 'Journal', 'About'];
   </header>
 
   <p class="unseen" id="said" role="status"></p>
-  <!-- The outline of the surfaces. See form.ts -->
+  {/* The outline of the surfaces. See form.ts */}
   <svg id="edge" aria-hidden="true"><path /></svg>
-  <div class="view" data-view="work" hidden><Work /></div>
-  <!-- Images on their way from one place to another -->
+  <div class="view" data-view="work" data-at="work" data-title="Work" hidden={view !== 'work'}><Work base={base} /></div>
+  {/* Images on their way from one place to another */}
   <div id="travel" aria-hidden="true"></div>
-  <div class="view" data-view="journal" hidden><Journal /></div>
-  <div class="view" data-view="about" hidden><About /></div>
-  {work.map((entry) => <div class="view" data-view={`work-${entry.id}`} hidden><Entry entry={entry} /></div>)}
+  <div class="view" data-view="journal" data-at="journal" data-title="Journal" hidden={view !== 'journal'}><Catalog base={base} pieces={pieces} /></div>
+  {readable(preview) && <div class="view" data-view="reading" hidden={kind !== 'reading'}><Journal base={base} pieces={pieces} open={view?.replace('journal-', '')} /></div>}
+  <div class="view" data-view="about" data-at="about" data-title="About" hidden={view !== 'about'}><About /></div>
+  {work.map((entry) => <div class="view" data-view={`work-${entry.id}`} data-at={`work-${entry.id}`} data-title={entry.title} hidden={view !== `work-${entry.id}`}><Entry entry={entry} /></div>)}
 
   <footer>
-    <div data-only="work"><Selector name="category" label="Category" options={categories} /></div>
-    <p class="links" data-only="about" hidden>
+    <div data-only="work" hidden={kind !== 'work'}><Selector name="category" label="Category" options={categories} /></div>
+    {readable(preview) && <div data-only="journal" hidden={kind !== 'journal'}><Selector name="topic" label="Topic" options={[{ id: 'all', name: 'All' }, ...topics.map((name) => ({ id: name.toLowerCase(), name }))]} /></div>}
+    <p class="links" data-only="about" hidden={kind !== 'about'}>
       <a class="draw" href="mailto:ribeiro8@bu.edu">Email</a><a class="draw" href="https://www.linkedin.com/in/dribeiro0/">LinkedIn</a><a class="draw" href="https://github.com/dribeiro0">GitHub</a>
     </p>
-    <div class="steps" data-only="entry" hidden>
+    <div class="steps" data-only="entry" hidden={kind !== 'entry'}>
       <button type="button" data-step="-1"><span class="draw">Previous</span></button><button type="button" data-step="1"><span class="draw">Next</span></button>
     </div>
-    <p class="resume" title="The file is still to be added"><span class="draw">Résumé</span> <span class="arrow" aria-hidden="true"></span></p>
+    <a class="resume" href={`${base}/resume`} data-resume><span class="draw">Résumé</span> <span class="arrow" aria-hidden="true"></span></a>
+    {/* Below the water there is one way out, and it is up. panel.ts sets where it leads */}
+    <a class="rise" href={`${base}/about`}><span class="up" aria-hidden="true">↑</span> <span class="draw">Return to surface</span></a>
+    <button class="appearance below" type="button" aria-label="Switch to night">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 1.25a6.75 6.75 0 0 1 0 13.5z" fill="currentColor" /></svg>
+    </button>
   </footer>
 </dialog>
-
-<script>
-  import '../scripts/work';
-  import '../scripts/water';
-  import '../scripts/name';
-</script>
 
 <style is:global>
   /* Shared by everything in the panel */
@@ -80,21 +91,25 @@ const sections = ['Work', 'Journal', 'About'];
   :where(#panel) button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   :where(#panel) a { text-decoration: none; }
   #panel :focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
-  #panel h2:focus-visible { outline: none; }
+  #panel :is(h2, h3):focus-visible { outline: none; }
 
-  /* A line draws in from the left, and leaves to the right */
-  #panel .draw { position: relative; display: inline-block; }
-  #panel .draw::after { content: ''; position: absolute; left: 0; right: 0.165em; bottom: 0; height: 1px; background: currentColor; scale: 0 1; transform-origin: right; transition: scale 0.6s var(--ease); }
+  /* The same small motions on every control, here and on the résumé's card.
+     A line draws in from the left, and leaves to the right */
+  :is(#panel, #resume) .draw { position: relative; display: inline-block; }
+  :is(#panel, #resume) .draw::after { content: ''; position: absolute; left: 0; right: 0.165em; bottom: 0; height: 1px; background: currentColor; scale: 0 1; transform-origin: right; transition: scale 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
   /* The arrow flies off, and the next one follows it in */
   :where(#panel) .arrow { display: inline-grid; overflow: hidden; vertical-align: bottom; letter-spacing: 0; }
   #panel .arrow::before, #panel .arrow::after { content: '↗'; grid-area: 1 / 1; transition: translate 0.55s cubic-bezier(0.22, 0.7, 0.12, 1); }
   #panel .arrow::after { translate: -110% 110%; }
-  #panel .to { display: inline-block; transition: translate 0.45s var(--ease); }
+  /* An arrow that says which way leans that way */
+  :is(#panel, #resume) :is(.to, .up, .down) { display: inline-block; transition: translate 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
   @media (hover: hover) {
-    #panel :is(button, a, .resume):hover .draw::after, #panel a.draw:hover::after { scale: 1; transform-origin: left; }
-    #panel :is(button, a, .resume):hover .arrow::before { translate: 110% -110%; }
-    #panel :is(button, a, .resume):hover .arrow::after { translate: 0 0; }
-    #panel .back:hover .to { translate: -0.3rem 0; }
+    :is(#panel, #resume) :is(button, a):hover .draw::after, #panel a.draw:hover::after { scale: 1; transform-origin: left; }
+    #panel :is(button, a):hover .arrow::before { translate: 110% -110%; }
+    #panel :is(button, a):hover .arrow::after { translate: 0 0; }
+    :is(#panel, #resume) :is(button, a):hover .to { translate: -0.3rem 0; }
+    :is(#panel, #resume) :is(button, a):hover .up { translate: 0 -0.25rem; }
+    :is(#panel, #resume) :is(button, a):hover .down { translate: 0 0.25rem; }
   }
   #panel :is(button, a):active { opacity: 0.6; }
 
@@ -111,9 +126,12 @@ const sections = ['Work', 'Journal', 'About'];
     font: 400 1rem/1.4 ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
     border: 1px solid var(--ink); color: var(--ink); cursor: pointer;
     /* It fills from below, like a tide */
+    text-decoration: none;
     background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 0 no-repeat; transition: background-size 0.5s cubic-bezier(0.22, 0.7, 0.12, 1), color 0.3s;
   }
   #index:hover { background-size: 100% 100%; color: var(--paper); }
+  /* Out of the way of the panel when that is part of the page */
+  #index:has(~ #panel[open]:not(:modal)), :global(:root:has(#resume[open])) #index { visibility: hidden; }
   #index:active { background-size: 100% 82%; }
   /* The panel has taken its place */
   #index.open { visibility: hidden; }
@@ -126,6 +144,16 @@ const sections = ['Work', 'Journal', 'About'];
   #water { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
   #panel[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
   #panel::backdrop { background: none; }
+  /* What only scripts can do is not offered without them */
+  :global(html:not(.js)) :is(.appearance, .close, .steps, .modes, .below, [data-only='work'], [data-only='journal']) { display: none !important; }
+  /* Written into the page as open for visitors without scripts. With them it waits for panel.ts, so nothing jumps */
+  #panel[open]:not(:modal) { position: fixed; inset: 0; }
+  :global(.js) #panel[open]:not(:modal) { visibility: hidden; }
+  /* Under the résumé */
+  #panel.covered { opacity: 0 !important; visibility: hidden; transition: opacity 0.16s, visibility 0s 0.16s; }
+  /* Below the water: solid blue-gray, by day and by night */
+  #panel:is([data-kind='journal'], [data-kind='reading']) { --paper: var(--slate); --ink: #fff; --mute: color-mix(in srgb, #fff var(--veil), var(--paper)); --hair: var(--seam); --faint: 0.98; }
+  :global(.night) #panel:is([data-kind='journal'], [data-kind='reading']) { --faint: 0.74; }
   /* Cut into another shape, the panel is edged by its outline instead of its border */
   #panel[data-cut] { border-color: transparent; }
   #edge { position: absolute; inset: -1px; z-index: 3; width: calc(100% + 2px); height: calc(100% + 2px); pointer-events: none; visibility: hidden; }
@@ -147,9 +175,9 @@ const sections = ['Work', 'Journal', 'About'];
   .who span + span { translate: 0 110%; }
   .modes { position: relative; z-index: 1; }
   nav { grid-column: 3; display: flex; justify-content: flex-end; align-items: center; gap: 1.25rem; }
-  nav button { padding: 0.5rem 0; color: var(--mute); transition: color 0.4s var(--ease); }
-  nav button:is(:hover, [aria-current], .appearance, .close) { color: var(--ink); }
-  nav button[aria-current] { font-weight: 700; }
+  nav > * { padding: 0.5rem 0; color: var(--mute); transition: color 0.4s var(--ease); }
+  nav > :is(:hover, [aria-current], .appearance, .close) { color: var(--ink); }
+  nav > [aria-current] { font-weight: 700; }
   .appearance, .close { display: grid; place-items: center; width: 1.5rem; height: 2rem; }
   :is(.appearance, .close) svg { transition: rotate 0.7s var(--ease), transform 0.7s var(--ease); }
   @media (hover: hover) { .appearance:hover svg { transform: rotate(180deg); } .close:hover svg { transform: rotate(90deg); } }
@@ -157,22 +185,50 @@ const sections = ['Work', 'Journal', 'About'];
 
   footer { grid-template-columns: minmax(0, 1fr) auto; min-height: 4.4rem; }
   footer > * { min-width: 0; }
-  footer > :first-child { margin-left: -0.5rem; }
+  footer > :has(:global(.selector)) { margin-left: -0.5rem; }
   .links, .steps { display: flex; gap: 1.75rem; }
   .steps button, .links a { color: var(--mute); transition: color 0.4s var(--ease); }
   .steps button:hover, .links a:hover { color: var(--ink); }
   .resume { grid-column: 2; padding-left: 1.5rem; font-weight: 700; }
 
-  /* About: one smaller sheet */
-  [data-form='about'] { --in-x: 8.5%; --in-y: 4.5vh; }
-  [data-form='about'] :is(header, footer, .view) { margin-inline: var(--in-x); }
-  [data-form='about'] header { margin-top: var(--in-y); }
-  [data-form='about'] footer { margin-bottom: var(--in-y); }
+  /* About: one smaller sheet. The catalog of the Journal, and its first words before it opens, are others */
+  [data-form='sheet'] { --in-x: 8.5%; --in-y: 4.5vh; }
+  [data-form='sheet'][data-kind='journal'] { --in-x: 5.5%; --in-y: 2.6vh; }
+  [data-form='sheet'][data-kind='journal']:has(:global(.soon)) { --in-x: 14%; --in-y: 9vh; }
+  [data-form='sheet'] :is(header, footer, .view) { margin-inline: var(--in-x); }
+  [data-form='sheet'] header { margin-top: var(--in-y); }
+  [data-form='sheet'] footer { margin-bottom: var(--in-y); }
   /* Journal: two. The page keeps the controls, and the name moves to the head of the contents */
   [data-form='pages'] .view { grid-area: 1 / 1 / 4 / 2; }
   [data-form='pages'] :is(header, footer) { z-index: 1; justify-self: end; width: var(--page); margin-right: var(--in); padding-inline: var(--side); }
   [data-form='pages'] header { margin-top: var(--rise); }
   [data-form='pages'] .who { position: absolute; left: calc(var(--in) + var(--side)); top: calc(var(--drop) + 1.5rem); z-index: 1; }
+
+  /* On a narrow sheet the topics have a line of their own */
+  @media (max-width: 760px) {
+    #panel[data-kind='journal'] footer { grid-template-columns: minmax(0, 1fr) auto; padding-block: 0.25rem 0; }
+    #panel[data-kind='journal'] footer > [data-only='journal'] { grid-area: 1 / 1 / 2 / 3; justify-self: stretch; padding: 0; margin-left: -0.5rem; }
+    #panel:is([data-kind='journal'], [data-kind='reading']) .rise { padding: 0; }
+    #panel[data-kind='journal'] :is(.rise, .below):not(:first-child) { grid-row: 2; }
+    .below { order: 3; }
+  }
+  /* Fingers need room */
+  @media (max-width: 760px), (hover: none) {
+    .links a, .steps button, .resume, .back:not([hidden]), .all:not([hidden]) { display: inline-flex; align-items: center; gap: 0.5em; min-height: 2.75rem; }
+    .appearance, .close { width: 2.75rem; height: 2.75rem; }
+  }
+
+  /* Below the water. As on the résumé's card: a line, and under it only what is needed */
+  .rise, .below { display: none; }
+  #panel:is([data-kind='journal'], [data-kind='reading']) :is(nav, footer .resume) { display: none; }
+  #panel:is([data-kind='journal'], [data-kind='reading']) footer { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 1.5rem; padding-inline: 0; min-height: 4.5rem; border-top: 1px solid rgb(255 255 255 / 0.16); }
+  [data-form='wide']:is([data-kind='journal'], [data-kind='reading']) footer { margin-inline: var(--gutter); }
+  [data-form='sheet'][data-kind='journal'] footer { margin-inline: calc(var(--in-x, 0%) + var(--gutter)) !important; }
+  [data-form='pages'] footer { width: calc(var(--page) - var(--side) * 2) !important; margin-right: calc(var(--in) + var(--side)) !important; }
+  :is([data-kind='journal'], [data-kind='reading']) .rise { display: inline-flex; align-items: center; gap: 0.4em; min-height: 2.75rem; font-weight: 700; white-space: nowrap; }
+  :is([data-kind='journal'], [data-kind='reading']) .below { grid-column: 3; display: grid; min-width: 2.75rem; min-height: 2.75rem; justify-items: end; }
+  [data-kind='journal'] footer > [data-only='journal'] { grid-area: 1 / 2; margin: 0; justify-self: center; max-width: 100%; }
+  @media (hover: hover) { .below:hover svg { transform: rotate(180deg); } }
 
   /* Below this, all the names open at once would reach the section links */
   @media (max-width: 1499px) {
@@ -197,22 +253,34 @@ const sections = ['Work', 'Journal', 'About'];
     .modes { grid-row: 1; grid-column: 2; justify-self: center; }
   }
 
+  @media (max-height: 560px) {
+    /* So low that nothing would be left between the controls: the whole card scrolls instead, with plain images */
+    #panel[open] { grid-template-rows: repeat(3, max-content); align-content: space-between; overflow: hidden auto; overscroll-behavior: contain; }
+    #water { display: none; }
+    #panel :global(.drawn img) { opacity: 1; }
+    #panel :global(.work) { height: 17rem; }
+    #panel :global(.work:not([data-mode='gallery'])) { height: auto; }
+    #panel :global(:is(.about, .catalog, .journal, .reader, .scroll, .view article)) { height: auto; overflow: visible; mask-image: none; }
+    #panel :global(.soon) { height: auto; padding-block: 2rem; }
+  }
+  /* The system's own colours: nothing painted may cover them */
+  @media (forced-colors: active) { #water { display: none; } #panel :global(.drawn img) { opacity: 1; } }
+
   @media (max-width: 760px) {
     #panel { width: 92vw; height: 84vh; height: 84svh; }
     #panel { letter-spacing: 0.12em; }
     header { display: flex; flex-wrap: wrap; min-height: 0; padding: 0.9rem var(--gutter) 0.4rem; }
     .left { flex: 1; }
     nav { display: contents; }
-    nav button[data-section] { order: 3; }
+    nav a { order: 3; }
     /* Sections move to a line of their own */
-    nav button[data-section='work'] { margin-right: 1.4rem; }
-    nav button[data-section='journal'] { margin-right: 1.4rem; }
-    .left { flex-basis: calc(100% - 5rem); }
-    .appearance { order: 1; margin-right: 0.75rem; }
+    nav a:not([data-section='about']) { margin-right: 1.4rem; }
+    .left { flex-basis: calc(100% - 7rem); }
+    .appearance { order: 1; }
     .close { order: 2; }
     .modes { order: 4; width: 100%; margin: 0 calc(var(--gutter) * -1); padding-left: calc(var(--gutter) - 0.5rem); max-width: none; box-sizing: content-box; }
     footer { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; padding: 0.6rem 0 0.9rem; }
-    footer > :first-child { margin: 0; padding-left: calc(var(--gutter) - 0.5rem); }
+    footer > :has(:global(.selector)) { margin: 0; padding-left: calc(var(--gutter) - 0.5rem); }
     .links, .steps, .resume { grid-column: 1; padding-left: var(--gutter); }
   }
 </style>

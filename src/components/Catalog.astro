@@ -1,0 +1,91 @@
+---
+// The Journal's front: one sheet with the latest piece and everything before it. Until the
+// Journal opens, only its first words. See src/data/release.ts.
+import { dayOf, longDate, months, openingOf, type Piece } from '../data/journal';
+interface Props { base: string; pieces: Piece[] }
+const { base, pieces } = Astro.props;
+const first = pieces.find((piece) => piece.featured) ?? pieces[0];
+const keys = (piece: Piece) => piece.topics.map((topic) => topic.toLowerCase()).join(' ');
+---
+{first ? (
+  <div class="catalog">
+    <h2 class="unseen" tabindex="-1">Journal</h2>
+    <a class="first" href={`${base}/journal/${first.id}`} data-to={`journal-${first.id}`}>
+      <span class="facts line">{first.sample && <strong>Sample</strong>}<span>{first.featured ? 'Featured' : 'Latest'}</span><span>{first.format}</span><time datetime={first.date}>{longDate(first)}</time></span>
+      <span class="title line" role="heading" aria-level="3">{first.title}</span>
+      <span class="opening soft">{openingOf(first)}</span>
+      <span class="read soft" aria-hidden="true"><span class="draw">Read</span> <span class="arrow"></span></span>
+    </a>
+    <div class="past" role="region" aria-label="All writing" tabindex="0">
+      {months(pieces).map(({ month, year, newYear, pieces: these }) => (
+        <section class="month">
+          <h3 class="line"><span>{month}</span>{newYear && <span>{year}</span>}</h3>
+          <ul>
+            {these.map((piece) => (
+              <li class="line" data-topics={keys(piece)}>
+                <a href={`${base}/journal/${piece.id}`} data-to={piece === first ? undefined : `journal-${piece.id}`}>
+                  <time datetime={piece.date}>{dayOf(piece)}</time><span class="name"><span class="draw">{piece.title}</span></span><span class="kind">{piece.format}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p class="unseen" id="pieces" role="status"></p>
+    </div>
+  </div>
+) : (
+  <div class="soon">
+    <h2 tabindex="-1" class="unseen">The Journal is coming soon</h2>
+    {/* The heading says it in plain words. This is typed by journal.ts */}
+    <div class="shell" aria-hidden="true">
+      <p><span class="prompt">dribeiro@ocean:~$</span> <span class="typed">cd journal</span><span class="cursor"></span><span class="rest"></span></p>
+      <p class="answer">cd: journal: No such file or directory <span class="yet">yet</span><span class="cursor"></span></p>
+    </div>
+  </div>
+)}
+
+<style>
+  .soon { display: grid; place-items: center; height: 100%; padding: 0 var(--gutter); }
+  .shell { font: 400 clamp(0.78rem, 1.75vw, 1.7rem)/1.8 ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace; letter-spacing: 0; text-transform: none; }
+  .prompt { color: var(--mute); }
+  .yet { font-size: 0.72em; color: var(--mute); }
+  /* Takes no room, so nothing shifts while it moves */
+  .cursor { position: relative; }
+  .cursor::after { content: ''; position: absolute; left: 0.12em; bottom: 0; width: 0.55em; height: 1.05em; background: currentColor; animation: blink 1.2s steps(1) 4; }
+  .shell:not([data-line='1']) p:first-child .cursor, [data-line='1'] .answer { visibility: hidden; }
+  .rest { visibility: hidden; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cursor::after { animation: none; } }
+
+  .catalog { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 7rem); height: 100%; padding: 0 var(--gutter); }
+  .facts { display: flex; flex-wrap: wrap; font-size: 0.8rem; letter-spacing: 0.02em; text-transform: none; color: var(--mute); }
+  .facts > :not(:last-child)::after { content: '·' / ''; margin: 0 0.5em; font-weight: 500; color: var(--mute); }
+  .facts strong { color: var(--ink); font-weight: 700; }
+
+  /* What to read first */
+  .first { display: flex; flex-direction: column; align-items: flex-start; align-self: center; min-height: 0; max-height: 100%; padding-bottom: 1rem; overflow: hidden; }
+  .title { display: block; margin-top: 1rem; font: 400 clamp(2.5rem, 5.4vw, 6rem)/1.03 var(--read); letter-spacing: -0.018em; text-transform: none; text-wrap: balance; }
+  .opening { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; max-width: 30rem; margin-top: 1.5rem; overflow: hidden; font: 400 clamp(1.03rem, 1.25vw, 1.25rem)/1.55 var(--read); letter-spacing: 0; text-transform: none; }
+  .read { margin-top: 1.75rem; font-weight: 700; }
+
+  /* Everything, by month */
+  .past { min-height: 0; overflow: auto; padding: 0.75rem 0 2rem clamp(1.5rem, 4vw, 4rem); border-left: 1px solid var(--hair); scrollbar-width: thin; scrollbar-color: var(--hair) transparent; }
+  .past:focus-visible { outline-offset: -2px; }
+  h3 { display: flex; justify-content: space-between; margin-bottom: 0.4rem; font: inherit; font-weight: 700; }
+  h3 span + span { color: var(--mute); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .month:not([hidden]) ~ .month { margin-top: 1.75rem; }
+  ul { padding: 0; list-style: none; }
+  li { border-top: 1px solid var(--hair); }
+  li a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.75rem; padding: 0.6rem 0; }
+  .name { font: 400 clamp(1.05rem, 1.3vw, 1.3rem)/1.35 var(--read); letter-spacing: 0; text-transform: none; }
+  li time, .kind { color: var(--mute); letter-spacing: 0.02em; text-transform: none; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  #pieces:not(:global(.unseen)) { margin-top: 1rem; color: var(--mute); }
+
+  @media (max-width: 899px), (max-height: 560px) {
+    .catalog { display: block; overflow: auto; padding-block: 1rem 2rem; scrollbar-width: none; }
+    .first { max-height: none; }
+    .past { overflow: visible; margin-top: 1.5rem; padding: 1.5rem 0 0; border-left: 0; }
+    li a { min-height: 2.75rem; }
+  }
+</style>

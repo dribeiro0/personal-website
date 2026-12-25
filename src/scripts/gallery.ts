@@ -11,6 +11,7 @@ const PULL = 7;
 const ALONE = 4000;
 const DRIFT = 26;
 const hovers = matchMedia('(hover: hover)');
+const low = matchMedia('(max-height: 560px)');
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 export const createGallery = (stage: HTMLElement, onMove: (at: number, total: number, along: number) => void) => {
@@ -55,7 +56,7 @@ export const createGallery = (stage: HTMLElement, onMove: (at: number, total: nu
     else run();
     place();
   };
-  const held = () => Boolean(hold) || Boolean(stage.querySelector(hovers.matches ? 'li button:is(:hover, :focus-visible)' : 'li button:focus-visible'));
+  const held = () => Boolean(hold) || Boolean(stage.querySelector(hovers.matches ? 'li a:is(:hover, :focus-visible)' : 'li a:focus-visible'));
   /** Someone did something: stop drifting, and start waiting again. */
   const touched = () => {
     drifting = false;
@@ -85,6 +86,8 @@ export const createGallery = (stage: HTMLElement, onMove: (at: number, total: nu
   stage.addEventListener('wheel', (event) => {
     // With Ctrl it is the browser's zoom
     if (!active || event.ctrlKey) return;
+    // On a very low screen the whole card scrolls, and the wheel belongs to that
+    if (low.matches && Math.abs(event.deltaY) > Math.abs(event.deltaX)) return;
     event.preventDefault();
     const by = (Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY) * (event.deltaMode === 1 ? 32 : 1);
     if (!idle) rest = Math.round(to);
@@ -137,7 +140,12 @@ export const createGallery = (stage: HTMLElement, onMove: (at: number, total: nu
     set(entries: HTMLElement[], itemStep: number, width: number) { [items, step, span] = [entries, itemStep, width]; at = to = clamp(Math.round(to)); speed = 0; if (active) place(); },
     start() { active = true; place(); touched(); },
     stop() { active = false; touched(); cancelAnimationFrame(frame); [frame, speed, at] = [0, 0, to]; for (const item of stage.querySelectorAll<HTMLElement>('li')) item.style.translate = ''; },
+    /** Out of sight for a while: the row stays as it is, and starts waiting afresh on return. */
+    pause() { drifting = false; drift = 0; clearTimeout(alone); },
+    resume() { touched(); },
     reset() { at = to = speed = 0; },
+    place: () => Math.round(to),
+    begin(value: number) { at = to = value; },
     move(by: number) { go(Math.round(to) + by); },
     reveal,
   };

@@ -1,20 +1,35 @@
 /* Known as colours, so day can turn into night gradually */
 @property --paper { syntax: '<color>'; inherits: true; initial-value: #fff; }
 @property --ink { syntax: '<color>'; inherits: true; initial-value: #0b0d10; }
+@property --slate { syntax: '<color>'; inherits: true; initial-value: #4a6376; }
+@property --seam { syntax: '<color>'; inherits: true; initial-value: rgb(214 230 242 / 0.30); }
+@property --veil { syntax: '<percentage>'; inherits: true; initial-value: 97%; }
 /* Type and spacing are working choices, not final. */
 :root {
   --paper: #fff;
   --ink: #0b0d10;
+  /* The solid blue-gray of everything below the water. Above it, all paper is --paper */
+  --slate: #4a6376; --seam: rgb(214 230 242 / 0.30); --veil: 97%;
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
-.night { --paper: #16191d; --ink: #e8ecf0; }
-@media (prefers-reduced-motion: no-preference) { :root { transition: --paper 0.9s ease, --ink 0.9s ease; } }
+.night { --paper: #16191d; --ink: #e8ecf0; --slate: #1d2935; --seam: rgb(150 180 210 / 0.20); --veil: 72%; }
+@media (prefers-reduced-motion: no-preference) { :root { transition: --paper 0.9s ease, --ink 0.9s ease, --slate 0.9s ease, --seam 0.9s ease, --veil 0.9s ease; } }
 
 *, ::before, ::after { box-sizing: border-box; margin: 0; }
 /* The plain gradient is what shows if the scene can't be drawn */
 html { background: linear-gradient(#fff 28%, #a9c4e2 60%, #1d6f85 78%, #0c3346) fixed; color: var(--ink); }
 .night { background: linear-gradient(#0c1118, #1b2c42 65%, #0a1c28) fixed; }
-.closed { background: #000; }
+.closed, .under { background: #000; }
+/* Below the water, without the means to draw it */
+#plain { display: none; position: fixed; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(#8cc3cd, #2f8398 18%, #0e5570 42%, #082f4c 60%, #000 90%); }
+.night #plain { background: linear-gradient(#10294f, #0a1a38 25%, #050d1d 55%, #000 88%); }
+.plain #plain, .under:not(.js) #plain { display: block; }
+.under:not(.js) #plain { opacity: 1; }
+/* The first picture is still being made. It comes in softly over the plain colours */
+#scene { transition: opacity 0.5s; }
+.early #scene { opacity: 0; }
+/* The browser took the graphics away */
+.lost #scene { visibility: hidden; }
 body { font: 400 1.125rem/1.5 var(--serif); }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }

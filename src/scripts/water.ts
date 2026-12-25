@@ -1,53 +1,59 @@
 /**
- * The surface under everything on the card: light through water, the soft glow that follows
- * the pointer, and the images, which bend as they move and take colour from where they are
+ * The surface under everything on the card: below the water, light and the soft glow that follows
+ * the pointer. Everywhere, the images, which bend as they move and take colour from where they are
  * touched. The page's own elements stay the truth. Each image is drawn wherever its element
  * is at that moment, so layout, focus and screen readers never depend on any of this, and
  * without WebGL2 the plain images show instead.
  */
+import { leavingSight, onDepth } from './depth';
+import { canDraw } from './graphics';
 import { still } from './motion';
+import { covered } from './panel';
 import { bend, image, light, screen, surface, wake } from './water-shaders';
 
-const panel = document.querySelector<HTMLDialogElement>('#panel')!;
-const canvas = panel.querySelector<HTMLCanvasElement>('#water')!;
 const hovers = matchMedia('(hover: hover)');
 
 /** Width of the grid the ripples run on. They are soft, so it can be coarse. */
 const GRID = 176;
 /** Seconds between redraws of the light when nothing else is moving. */
 const CALM = 1 / 30;
-/** How much of the light shows in each view. The pointer brings a little of it anywhere. */
-const LIGHT: Record<string, number> = { about: 1, journal: 0.3 };
+/** How much of the light shows in each view. Only what is below the water has any: above it paper is only paper. */
+const LIGHT: Record<string, number> = { journal: 1, reading: 0.6 };
 
 interface Touch { x: number; y: number; reach: number; on: boolean; vx: number; vy: number; left: number; top: number; seen: number }
 interface Picture { texture: WebGLTexture; ratio: number }
 
+const panel = document.querySelector<HTMLDialogElement>('#panel')!;
+const canvas = panel.querySelector<HTMLCanvasElement>('#water')!;
 const pointer = { x: 0, y: 0, vx: 0, vy: 0, inside: false };
 
 const start = () => {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
+  const gl = canDraw() && canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return;
   gl.getExtension('OES_texture_float_linear');
 
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
   const program = (vertex: string, fragment: string) => {
     const it = gl.createProgram()!;
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
       const shader = gl.createShader(type)!;
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
       gl.attachShader(it, shader);
     }
     gl.linkProgram(it);
     const places = new Map<string, WebGLUniformLocation | null>();
     return {
-      ok: gl.getProgramParameter(it, gl.LINK_STATUS) as boolean,
+      done: () => !parallel || Boolean(gl.getProgramParameter(it, parallel.COMPLETION_STATUS_KHR)),
+      ok: () => gl.getProgramParameter(it, gl.LINK_STATUS) as boolean,
       use: () => gl.useProgram(it),
       at: (name: string) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(it, name)); return places.get(name)!; },
     };
   };
   const waves = program(screen, wake), rays = program(screen, light), base = program(screen, surface), sheet = program(bend, image);
-  if (![waves, rays, base, sheet].every((it) => it.ok)) return;
+  const all = [waves, rays, base, sheet];
+  const wait = () => { if (all.every((it) => it.done())) { if (all.every((it) => it.ok())) run(); } else setTimeout(wait, 40); };
+  const run = () => {
 
   // One grid of points serves both the flat passes and the sheets that bend
   const CELLS = 20;
@@ -100,7 +106,8 @@ const start = () => {
   const frames = [...panel.querySelectorAll<HTMLElement>('.frame')];
   let asked = false;
   const load = () => {
-    if (asked || gl.isContextLost()) return;
+    // Opened under the résumé it has no size yet, and the size decides which files are fetched
+    if (asked || !panel.clientWidth || gl.isContextLost()) return;
     asked = true;
     for (const id of new Set(frames.map((frame) => frame.dataset.id!))) {
       const own = frames.filter((frame) => frame.dataset.id === id);
@@ -159,11 +166,12 @@ const start = () => {
   }
 
   const numbers = (text: string) => (text.match(/-?[\d.]+/g) ?? []).map(Number);
-  let last = 0, frame = 0, clock = 0, shown = 0, drawn = 0, before = '';
+  let last = 0, frame = 0, clock = 0, shown = 0, drawn = 0, before = '', wasWet = false;
 
   const draw = (now: number) => {
     frame = 0;
-    if (!panel.open || document.hidden || gl.isContextLost() || still.matches) return;
+    // Out of sight behind the résumé, or dissolving, it keeps the picture it has
+    if (!panel.open || covered() || leavingSight() || document.hidden || gl.isContextLost() || still.matches || !canvas.clientWidth) return;
     const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
     last = now;
     // A new size starts with an empty canvas, so it must be painted
@@ -173,17 +181,23 @@ const start = () => {
 
     const view = panel.querySelector<HTMLElement>('.view:not([hidden])')!;
     const name = view.dataset.view!;
-    const amount = LIGHT[name] ?? 0;
+    const amount = LIGHT[name] ?? 0, wet = amount > 0;
+    if (wasWet && !wet) {
+      // Up in the air again, and nothing drips
+      [shown, glow, calm] = [0, 0, 9];
+      for (const pool of ripples) { gl.bindFramebuffer(gl.FRAMEBUFFER, pool.buffer); gl.clear(gl.COLOR_BUFFER_BIT); }
+    }
+    wasWet = wet;
     shown += (amount - shown) * Math.min(dt * 2.6, 1);
     if (Math.abs(amount - shown) < 0.004) shown = amount;
-    glow += ((pointer.inside ? 1 : 0) - glow) * Math.min(dt * 2.2, 1);
+    glow += ((pointer.inside && wet ? 1 : 0) - glow) * Math.min(dt * 2.2, 1);
     if (glow < 0.004) glow = 0;
     slow.x += (pointer.x - slow.x) * Math.min(dt * 4.5, 1);
     slow.y += (pointer.y - slow.y) * Math.min(dt * 4.5, 1);
     const [vx, vy] = [pointer.vx, pointer.vy], speed = Math.hypot(vx, vy);
     [pointer.vx, pointer.vy] = [0, 0];
     // Ripples go on for a while after the pointer has stopped
-    calm = speed > 0.5 ? 0 : calm + dt;
+    calm = wet && speed > 0.5 ? 0 : calm + dt;
 
     // Where every image is, read from the page
     const base0 = panel.getBoundingClientRect(), ox = base0.left + panel.clientLeft, oy = base0.top + panel.clientTop;
@@ -241,7 +255,7 @@ const start = () => {
     gl.uniform1f(waves.at('glow'), glow);
     const steps = Math.min(Math.max(Math.round(dt * 60), 1), 3);
     for (let n = 0; n < steps; n++) {
-      gl.uniform1f(waves.at('push'), pointer.inside && n === 0 ? Math.min(speed / 60, 1) : 0);
+      gl.uniform1f(waves.at('push'), pointer.inside && wet && n === 0 ? Math.min(speed / 60, 1) : 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, ripples[1].buffer);
       gl.viewport(0, 0, ripples[1].w, ripples[1].h);
       gl.bindTexture(gl.TEXTURE_2D, ripples[0].texture);
@@ -330,10 +344,17 @@ const start = () => {
   // Anything that can move an image or change a colour starts the drawing again
   new MutationObserver(() => { if (!still.matches) load(); last = performance.now(); calm = 0; wakeUp(); }).observe(panel, { attributes: true, attributeFilter: ['open', 'hidden', 'data-mode', 'class'], subtree: true });
   new ResizeObserver(() => { calm = 0; wakeUp(); }).observe(panel);
+  document.addEventListener('uncovered', () => { last = performance.now(); wakeUp(); });
+  onDepth(() => { last = performance.now(); wakeUp(); });
   document.addEventListener('appearance', () => { calm = 1; wakeUp(); });
   document.addEventListener('visibilitychange', () => { last = performance.now(); wakeUp(); });
   panel.addEventListener('scroll', wakeUp, { capture: true, passive: true });
   panel.addEventListener('wheel', () => { calm = Math.min(calm, 1); wakeUp(); }, { passive: true });
   addEventListener('keydown', () => { calm = Math.min(calm, 1); wakeUp(); });
+  if (panel.open && !still.matches) load();
+  wakeUp();
+  };
+  wait();
 };
-start();
+// The scenery goes first, or the two would keep each other waiting
+document.addEventListener('drawn', () => setTimeout(start, 60), { once: true });

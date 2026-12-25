@@ -1,79 +1,93 @@
-/** The Journal: choosing an entry, and remembering how far each one was read. */
-import { fade, leave, rise } from './motion';
-import { current } from './panel';
+/** The Journal: the catalog and its topics, the page being read, and how far each piece was read. */
+import { fade, leave, rise, still } from './motion';
+import { connect } from './selector';
 
 const panel = document.querySelector<HTMLDialogElement>('#panel')!;
-const journal = panel.querySelector<HTMLElement>('.journal')!;
-const scroll = journal.querySelector<HTMLElement>('.scroll')!;
-const months = journal.querySelector<HTMLElement>('.months')!;
-const buttons = [...journal.querySelectorAll<HTMLButtonElement>('[data-piece]')];
-const articles = [...journal.querySelectorAll<HTMLElement>('[data-article]')];
+const catalog = panel.querySelector<HTMLElement>('[data-view="journal"]')!;
+/** Missing where the Journal is not open yet: then there is only the catalog's place, saying so. */
+const reader = panel.querySelector<HTMLElement>('[data-view="reading"]');
 const said = panel.querySelector<HTMLElement>('#said')!;
-/** Where there is only room for the contents or the entry. */
-const single = matchMedia('(max-width: 899px), (max-height: 560px)');
+const scroll = reader?.querySelector<HTMLElement>('.scroll');
+const months = reader?.querySelector<HTMLElement>('.months');
+const links = [...reader?.querySelectorAll<HTMLElement>('[data-piece]') ?? []];
+const articles = [...reader?.querySelectorAll<HTMLElement>('[data-article]') ?? []];
 const read = new Map<string, number>();
 let archiveAt = 0;
-let chosen = buttons[0].dataset.piece!;
+let chosen = '';
 let turn = 0;
 
-const articleOf = (id: string) => articles.find((one) => one.dataset.article === id)!;
-scroll.addEventListener('scroll', () => { if (scroll.clientHeight) read.set(chosen, scroll.scrollTop); }, { passive: true });
-months.addEventListener('scroll', () => { if (months.clientHeight) archiveAt = months.scrollTop; }, { passive: true });
+scroll?.addEventListener('scroll', () => { if (scroll.clientHeight) read.set(chosen, scroll.scrollTop); }, { passive: true });
+months?.addEventListener('scroll', () => { if (months.clientHeight) archiveAt = months.scrollTop; }, { passive: true });
 /** Back to where each was left, after being out of sight. */
-const restore = () => { const at = read.get(chosen) ?? 0, list = archiveAt; scroll.scrollTop = at; months.scrollTop = list; };
+const restore = () => { if (!scroll || !months) return; const at = read.get(chosen) ?? 0, list = archiveAt; scroll.scrollTop = at; months.scrollTop = list; };
 
-const pick = async (id: string) => {
-  const old = articleOf(chosen), mine = ++turn, changed = id !== chosen;
+const seen = (one: Element) => (one as HTMLElement).offsetParent !== null;
+/** Puts one piece on the page. */
+const turnTo = async (id: string, within: boolean, there: boolean) => {
+  const old = articles.find((one) => !one.hidden), next = articles.find((one) => one.dataset.article === id)!, mine = ++turn;
   chosen = id;
-  for (const button of buttons) {
-    if (button.dataset.piece === id) button.setAttribute('aria-current', 'true');
-    else button.removeAttribute('aria-current');
+  for (const link of links) {
+    if (link.dataset.piece === id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   }
-  if (changed && !single.matches) await leave(old);
-  if (mine !== turn) return;
-  const next = articleOf(id);
+  if (within && old && old !== next) { await leave(old); if (mine !== turn) return; }
   for (const one of articles) one.hidden = one !== next;
-  journal.dataset.page = 'article';
   restore();
-  if (changed || single.matches) {
-    rise([next.querySelector('h3')!], { duration: 420 });
+  const title = next.querySelector<HTMLElement>('h3')!;
+  if (within) {
+    rise([title], { duration: 420 });
     fade(next.querySelectorAll('.about-it, .text'), { delay: 60, step: 50, duration: 320 });
+    // Chosen in the contents: the focus stays there, and the title is read out
+    said.textContent = title.textContent;
+  } else {
+    if (!there) {
+      rise([...months!.querySelectorAll('.line')].filter(seen), { delay: 260, step: 26, duration: 560 });
+      rise([title], { delay: 300 });
+      fade(next.querySelectorAll('.about-it, .text'), { delay: 360, step: 90, duration: 520 });
+    }
+    title.focus({ preventScroll: true });
   }
-  // On one page the title takes the focus. Beside the contents the focus stays, and the title is read out
-  if (single.matches) next.querySelector<HTMLElement>('h3')!.focus({ preventScroll: true });
-  else said.textContent = next.querySelector('h3')!.textContent;
 };
-for (const button of buttons) button.addEventListener('click', () => pick(button.dataset.piece!));
 
-const contents = () => {
-  journal.dataset.page = 'archive';
-  restore();
-  fade([months], { duration: 260 });
-  buttons.find((button) => button.dataset.piece === chosen)?.focus({ preventScroll: true });
+/** Milliseconds: until the light is back, for each key, and until the shell answers. */
+const LIGHT = 750, KEY = 85, ANSWER = 1000;
+const shell = catalog.querySelector<HTMLElement>('.shell');
+const typed = shell?.querySelector<HTMLElement>('.typed'), rest = shell?.querySelector<HTMLElement>('.rest');
+const command = typed?.textContent ?? '';
+let typing = 0;
+const upTo = (n: number) => { typed!.textContent = command.slice(0, n); rest!.textContent = command.slice(n); };
+/** The command is typed, and a moment later the shell answers. */
+const type = (there: boolean) => {
+  clearTimeout(typing);
+  if (still.matches) { upTo(command.length); delete shell!.dataset.line; return; }
+  shell!.dataset.line = '1';
+  upTo(0);
+  let n = 0;
+  const key = () => {
+    upTo(++n);
+    // Hands are not even, and rest a little between words
+    typing = window.setTimeout(n < command.length ? key : () => { delete shell!.dataset.line; }, n < command.length ? KEY * (0.7 + Math.random() * 0.6) + (command[n] === ' ' ? 90 : 0) : ANSWER);
+  };
+  typing = window.setTimeout(key, there ? LIGHT : 300);
 };
-journal.querySelector('.contents')!.addEventListener('click', contents);
-panel.addEventListener('stepback', (event) => {
-  if (current() !== 'journal' || !single.matches || journal.dataset.page !== 'article') return;
-  event.preventDefault();
-  contents();
-});
-
-// Narrower with an entry chosen: the contents go, so whoever was in them is taken to the title
-single.addEventListener('change', () => requestAnimationFrame(() => {
-  if (current() !== 'journal' || !panel.open) return;
-  restore();
-  const lost = document.activeElement as HTMLElement | null;
-  if (!lost || lost === document.body || (journal.contains(lost) && lost.offsetParent === null)) {
-    if (single.matches && journal.dataset.page === 'article') articleOf(chosen).querySelector<HTMLElement>('h3')!.focus({ preventScroll: true });
-    else buttons.find((button) => button.dataset.piece === chosen)?.focus({ preventScroll: true });
-  }
-}));
 
 /** Brings the words in, once the surfaces are on their way. */
-export const enterJournal = () => {
-  restore();
-  const seen = (one: Element) => (one as HTMLElement).offsetParent !== null;
-  rise([...months.querySelectorAll('.line')].filter(seen), { delay: 260, step: 26, duration: 560 });
-  rise([...scroll.querySelectorAll('h3')].filter(seen), { delay: 300 });
-  fade([...scroll.querySelectorAll('.about-it, .text')].filter(seen), { delay: 360, step: 90, duration: 520 });
+export const enterJournal = (from: string | undefined, to: string, there: boolean) => {
+  if (to !== 'journal') { turnTo(to.replace('journal-', ''), Boolean(from?.startsWith('journal-') && links.some(seen)), there); return; }
+  if (shell) { type(there); return; }
+  if (still.matches || there) return;
+  rise([...catalog.querySelectorAll('.line')].filter(seen), { delay: 380, step: 24, duration: 560 });
+  fade(catalog.querySelectorAll('.soft'), { delay: 520, duration: 600 });
 };
+
+// Topics hide rows of the catalog, and the months left without any
+const count = catalog.querySelector<HTMLElement>('#pieces');
+connect('topic', (topic) => {
+  const rows = [...catalog.querySelectorAll<HTMLElement>('[data-topics]')];
+  for (const row of rows) row.hidden = topic !== 'all' && !row.dataset.topics!.split(' ').includes(topic);
+  for (const month of catalog.querySelectorAll<HTMLElement>('.month')) month.hidden = !month.querySelector('[data-topics]:not([hidden])');
+  const shown = rows.filter((row) => !row.hidden).length;
+  count!.textContent = shown ? `${shown} ${shown === 1 ? 'piece' : 'pieces'}` : 'Nothing here yet';
+  count!.classList.toggle('unseen', shown > 0);
+  fade(rows.filter((row) => !row.hidden), { step: 18, duration: 260 });
+});

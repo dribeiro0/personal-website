@@ -1,0 +1,64 @@
+---
+import '../styles/global.css';
+import Entrance from '../components/Entrance.astro';
+import Index from '../components/Index.astro';
+import Resume from '../components/Resume.astro';
+import type { Page } from '../data/addresses';
+
+// One world, whatever the address. Each address only says where in it to begin.
+type Props = Page;
+const { view, title, description, preview } = Astro.props;
+const under = view?.startsWith('journal');
+// Known once there is a domain: see `site` in astro.config.mjs
+const here = Astro.site && !preview ? new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site).href : undefined;
+const full = title ? `${title} · David Ribeiro` : 'David Ribeiro';
+---
+<!doctype html>
+<html lang="en" data-base={preview ? '/preview' : undefined} class:list={{ under }}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* Not to be found before launch. Turning this off is a launch decision */}
+    <meta name="robots" content="noindex" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="David Ribeiro" />
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    {here && <link rel="canonical" href={here} />}
+    {here && <meta property="og:url" content={here} />}
+    {here && <meta property="og:image" content={new URL('/share.jpg', Astro.site).href} />}
+    {here && <meta property="og:image:alt" content="A soft blue ocean under a white sky, with a few birds" />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content={under ? '#000000' : '#ffffff'} />
+    <script is:inline define:vars={{ front: !view }}>
+      // Runs before first paint. Without JavaScript the page simply shows.
+      let seen = false;
+      const list = document.documentElement.classList;
+      list.add('js');
+      try { seen = sessionStorage.getItem('entered') === '1'; } catch {}
+      try { if (localStorage.getItem('appearance') === 'night') list.add('night'); } catch {}
+      // The entrance belongs to the front door. Someone sent to a page gets that page
+      if (front && (!seen || new URLSearchParams(location.search).has('replay'))) {
+        list.add('closed');
+        // On a slow line someone may press before main.ts is there. It looks here first
+        const early = (event) => { if (event.type === 'click' || event.key === 'Enter' || event.key === 'Escape') window.pressed = event.key ?? 'click'; };
+        addEventListener('click', early);
+        addEventListener('keydown', early);
+      }
+    </script>
+  </head>
+  <body>
+    <Entrance />
+    <main id="page">
+      <h1>David Ribeiro</h1>
+      <Index view={view} preview={preview} />
+    </main>
+    <Resume open={view === 'resume'} home={preview ? '/preview' : '/'} />
+    <script>
+      import '../scripts/start';
+    </script>
+  </body>
+</html>

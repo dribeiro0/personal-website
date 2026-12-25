@@ -3,9 +3,8 @@
 import { now } from '../data/words';
 ---
 <canvas id="scene" aria-hidden="true"></canvas>
+{/* Stands in for the water below where it cannot be drawn */}
+<div id="plain" aria-hidden="true"></div>
 <div id="entrance">
   <button id="enter" type="button" aria-label={now.enterLabel}><span>{now.enter}</span></button>
 </div>
-<script>
-  import '../scripts/main';
-</script>

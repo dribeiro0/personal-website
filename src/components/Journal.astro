@@ -1,22 +1,24 @@
 ---
-// Two surfaces: the contents by month, and the page being read. Their places are set here, and
-// form.ts cuts the panel to them. The shared header and footer lie over the page.
+// A piece being read, on two surfaces: the contents by month, and the page. Their places are set
+// here, and form.ts cuts the panel to them. The shared header and footer lie over the page.
 import { Image } from 'astro:assets';
-import { dayOf, journal, longDate, months } from '../data/journal';
+import { dayOf, longDate, months, type Piece } from '../data/journal';
+interface Props { base: string; pieces: Piece[]; /** Which one is on the page. */ open?: string }
+const { base, pieces, open = pieces[0].id } = Astro.props;
 ---
-<div class="journal" data-page="archive">
-  <h2 id="title-journal" class="unseen" tabindex="-1">Journal</h2>
+<div class="journal">
+  <h2 class="unseen" tabindex="-1">Journal</h2>
   <nav class="archive" aria-label="Journal entries">
     <div class="months">
-      {months().map(({ month, year, newYear, pieces }, i) => (
+      {months(pieces).map(({ month, year, newYear, pieces: these }, i) => (
         <section>
           <h3 class:list={['line', { latest: !i }]}><span>{month}</span>{newYear && <span>{year}</span>}</h3>
           <ul>
-            {pieces.map((piece) => (
+            {these.map((piece) => (
               <li class="line">
-                <button type="button" data-piece={piece.id} aria-current={piece === journal[0] ? 'true' : undefined}>
+                <a href={`${base}/journal/${piece.id}`} data-piece={piece.id} aria-current={piece.id === open ? 'page' : undefined}>
                   <span class="name">{piece.title}</span><span class="leader" aria-hidden="true"></span><time datetime={piece.date}>{dayOf(piece)}</time>
-                </button>
+                </a>
               </li>
             ))}
           </ul>
@@ -25,10 +27,9 @@ import { dayOf, journal, longDate, months } from '../data/journal';
     </div>
   </nav>
   <div class="reader">
-    <button class="contents" type="button"><span class="to" aria-hidden="true">←</span> <span class="draw">Contents</span></button>
     <div class="scroll" role="region" aria-label="Entry" tabindex="0">
-      {journal.map((piece, i) => (
-        <article data-article={piece.id} hidden={i > 0}>
+      {pieces.map((piece) => (
+        <article data-article={piece.id} data-at={`journal-${piece.id}`} data-title={piece.title} hidden={piece.id !== open}>
           <p class="about-it line">{piece.sample && <strong>Sample</strong>}<span>{piece.topics.join(', ')}</span><span>{piece.format}</span><time datetime={piece.date}>{longDate(piece)}</time></p>
           <h3 class="line" tabindex="-1">{piece.title}</h3>
           <div class="text line">
@@ -53,7 +54,7 @@ import { dayOf, journal, longDate, months } from '../data/journal';
 
 <style>
   .journal { position: relative; height: 100%; }
-  h3, h4, blockquote, .archive button, .text { font-family: var(--read); letter-spacing: 0; text-transform: none; }
+  h3, h4, blockquote, .archive a, .text { font-family: var(--read); letter-spacing: 0; text-transform: none; }
 
   /* The contents: a small sheet, as tall as what is on it */
   .archive { position: absolute; left: var(--in); top: var(--drop); display: flex; width: var(--contents); max-height: min(var(--tall), 100% - var(--drop)); padding: 3.6rem 0 0; }
@@ -63,17 +64,17 @@ import { dayOf, journal, longDate, months } from '../data/journal';
   .archive h3.latest { margin-bottom: 0.7rem; font-weight: 400; font-size: clamp(1.4rem, 2vw, 2.1rem); line-height: 1.2; }
   .archive h3.latest span + span { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
   ul { padding: 0; list-style: none; }
-  .archive li button { display: flex; align-items: baseline; gap: 0.75rem; width: 100%; padding: 0.42rem 0; font-weight: 400; font-size: clamp(0.95rem, 1.12vw, 1.15rem); line-height: 1.35; text-align: left; color: var(--mute); transition: color 0.35s var(--ease); }
+  .archive li a { display: flex; align-items: baseline; gap: 0.75rem; width: 100%; padding: 0.42rem 0; font-weight: 400; font-size: clamp(0.95rem, 1.12vw, 1.15rem); line-height: 1.35; text-align: left; color: var(--mute); transition: color 0.35s var(--ease); }
   .name { min-width: 0; }
   .archive time { min-width: 1.3em; text-align: right; font-variant-numeric: tabular-nums; }
   /* Dots lead the eye to the day. For the entry being read they join into a line */
   .leader { position: relative; flex: 1; min-width: 1.5rem; height: 1px; translate: 0 -0.25em; background: radial-gradient(circle, currentColor 0.5px, transparent 0.9px) 0 0 / 4px 2px repeat-x; opacity: 0.75; }
   .leader::after { content: ''; position: absolute; inset: 0; background: var(--ink); scale: 0 1; transform-origin: right; transition: scale 0.5s var(--ease); }
-  .archive li button:is([aria-current], :focus-visible) { color: var(--ink); }
-  .archive button[aria-current] .leader { background: none; opacity: 1; }
-  .archive button[aria-current] .leader::after { scale: 1; transform-origin: left; }
-  .archive button[aria-current] .name { font-weight: 600; }
-  @media (hover: hover) { .archive li button:hover { color: var(--ink); } }
+  .archive li a:is([aria-current], :focus-visible) { color: var(--ink); }
+  .archive a[aria-current] .leader { background: none; opacity: 1; }
+  .archive a[aria-current] .leader::after { scale: 1; transform-origin: left; }
+  .archive a[aria-current] .name { font-weight: 600; }
+  @media (hover: hover) { .archive li a:hover { color: var(--ink); } }
 
   /* The page */
   .reader { position: absolute; right: var(--in); top: calc(var(--rise) + var(--head)); bottom: var(--foot); width: var(--page); }
@@ -98,20 +99,11 @@ import { dayOf, journal, longDate, months } from '../data/journal';
   .empty { background: color-mix(in srgb, var(--ink) 9%, var(--paper)); }
   figcaption { margin-top: 0.6rem; color: var(--mute); font-size: 0.86em; }
   pre { overflow: auto; padding: 0.9rem 1rem; border: 1px solid var(--hair); font: 400 0.82em/1.5 ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace; }
-  .contents { display: none; }
 
-  /* One at a time where two sheets would be too narrow to read */
+  /* Two sheets would be too narrow to read here. The page has the panel to itself, and the catalog is the way back */
   @media (max-width: 899px), (max-height: 560px) {
-    .archive, .reader { position: static; width: auto; height: 100%; max-height: none; padding: 0; }
-    .months { padding-block: 0.75rem 1rem; }
-    .archive li button { min-height: 2.75rem; align-items: center; font-size: 1.08rem; }
-    .leader { translate: none; }
-    .archive h3.latest { font-size: 1.6rem; }
-    [data-page='archive'] .reader, [data-page='article'] .archive { display: none; }
-    .reader { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
-    .contents { display: block; justify-self: start; min-height: 2.75rem; padding: 0 var(--gutter); }
+    .archive { display: none; }
+    .reader { position: static; width: auto; height: 100%; }
     .scroll { padding: 0.5rem var(--gutter) 2rem; }
-    .months { padding-inline: var(--gutter); }
   }
-  @media (max-height: 560px) { .contents { min-height: 2rem; } }
 </style>

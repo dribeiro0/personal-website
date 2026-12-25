@@ -4,23 +4,21 @@ import Picture from './Picture.astro';
 import { kindsOf, yearOf, type Entry } from '../data/work';
 interface Props { entry: Entry }
 const { entry } = Astro.props;
+// What is not written yet is left out
+const told = ([['Problem', entry.problem], ['My contribution', entry.contribution], ['Approach', entry.approach], ['Outcome', entry.outcome]] as const).filter(([, text]) => text);
 ---
 <article>
   <div class="frame" data-id={entry.id}><Picture entry={entry} sizes="(max-width: 760px) 90vw, 50vw" /></div>
   <div class="story">
-    <h2 id={`title-work-${entry.id}`} tabindex="-1">{entry.title}</h2>
+    <h2 tabindex="-1">{entry.title}</h2>
     <p class="summary line">{entry.summary}</p>
-    <hr class="rule" />
-    <dl>
-      <dt class="line">My contribution</dt>
-      <dd class:list={['line', { pending: !entry.contribution }]}>{entry.contribution ?? 'To be written'}</dd>
-      {entry.outcome && <><dt class="line">Outcome</dt><dd class="line">{entry.outcome}</dd></>}
-    </dl>
+    {told.length > 0 && <hr class="rule" />}
+    <dl>{told.map(([name, text]) => <><dt class="line">{name}</dt><dd class="line">{text}</dd></>)}</dl>
   </div>
   <dl class="facts">
     <div class="line"><dt>Category</dt><dd>{kindsOf(entry)}</dd></div>
     <div class="line"><dt>Year</dt><dd>{yearOf(entry)}</dd></div>
-    {entry.link && <div class="line"><dt>Repository</dt><dd><a href={entry.link}><span class="draw">GitHub</span> <span class="arrow" aria-hidden="true"></span></a></dd></div>}
+    {entry.links && <div class="line"><dt>{entry.links.length > 1 ? 'Links' : 'Link'}</dt>{entry.links.map(({ name, href }) => <dd><a href={href}><span class="draw">{name}</span> <span class="arrow" aria-hidden="true"></span></a></dd>)}</div>}
   </dl>
 </article>
 
@@ -36,9 +34,9 @@ const { entry } = Astro.props;
   .story dl { max-width: 26rem; }
   dt { margin-top: 1.5rem; font-weight: 700; }
   dd { margin-top: 0.4rem; }
-  .pending { color: var(--mute); }
   .facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--hair); }
   .facts dt { margin: 0; }
+  @media (max-width: 760px), (hover: none) { .facts a { display: inline-block; padding: 0.6rem 0; } }
   @media (max-width: 760px), (max-height: 560px) {
     article { display: block; overflow: auto; scrollbar-width: none; }
     .frame { height: 14rem; margin-bottom: 1.5rem; }

@@ -1,4 +1,6 @@
-import { createBirds } from './birds';
+import { depth, move, onDepth } from './depth';
+import { still } from './motion';
+import { onRoute } from './route';
 import { createScene, type Moment } from './scene';
 import { horizonOnPage } from './shaders';
 
@@ -17,19 +19,20 @@ const entrance = document.querySelector<HTMLElement>('#entrance')!;
 const enter = document.querySelector<HTMLButtonElement>('#enter')!;
 const index = document.querySelector<HTMLElement>('#index')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const view = createScene(canvas);
-const birds = createBirds();
+/** Nothing yet, until the page itself has been painted. Null where this browser cannot draw it. */
+let view: ReturnType<typeof createScene> | undefined;
+root.classList.add('early');
 
 const closed = () => root.classList.contains('closed');
 const dark = () => (root.classList.contains('night') ? 1 : 0);
-const now: Moment = { time: 0, clock: 0, wait: 0, notice: 0, night: dark(), algae: 0 };
+const now: Moment = { time: 0, clock: 0, wait: 0, notice: 0, night: dark(), algae: 0, depth: depth() };
 let nightFor = 0;
 let flying = false;
 let noticed = false;
 let last = 0;
 let frame = 0;
 let renewed = 0;
+let warmed = false;
 
 const rest = () => {
   [now.time, now.clock, flying] = [SETTLED, Math.max(now.clock, SETTLED), false];
@@ -43,11 +46,21 @@ const land = () => {
   root.classList.remove('closed', 'flying');
   page.inert = false;
   entrance.remove();
-  if (wasClosed) index.focus({ preventScroll: true });
+  if (wasClosed && !document.querySelector('dialog[open]')) index.focus({ preventScroll: true });
 };
 
+/** The graphics card is not ready yet. Should it never be, plain gradients take over. */
+const preparing = () => {
+  const state = view?.ready(depth() > 0);
+  if (!view || state === 'waiting') return true;
+  if (state === 'bad') { view = null; root.classList.add('plain', 'lost'); settle(); return true; }
+  if (root.classList.contains('early')) { root.classList.remove('early'); ready(); document.dispatchEvent(new Event('drawn')); }
+  return false;
+};
 const tick = (stamp: number) => {
   frame = 0;
+  // Time begins when there is something to see
+  if (preparing()) { last = stamp; request(); return; }
   const step = Math.min(stamp - last, 100) / 1000;
   last = stamp;
   if (flying || now.time > 0) now.clock += step;
@@ -65,18 +78,19 @@ const tick = (stamp: number) => {
     if (now.time >= SETTLED) rest();
   }
   // Until the press the sea is out of sight, so there is nothing there to redraw
+  now.depth = move(stamp);
   const renew = flying || (now.time > 0 && stamp - renewed >= SLOW_FRAME - 4);
   if (renew) renewed = stamp;
-  view!.draw(now, renew, birds.step(now.clock, step));
+  view!.draw(now, renew, step);
   if (flying || (!still.matches && !document.hidden)) request();
 };
-const request = () => { if (view && !frame) frame = requestAnimationFrame(tick); };
-const redraw = () => { last = performance.now(); view?.draw(now); request(); };
+const request = () => { if (view !== null && !frame) frame = requestAnimationFrame(tick); };
+const redraw = () => { last = performance.now(); now.depth = depth(); view?.draw(now); request(); };
 
 const settle = () => { rest(); land(); redraw(); };
 const release = () => {
   if (flying || now.time > 0) return;
-  if (!view || still.matches) {
+  if (view === null || still.matches) {
     // For people who prefer stillness: a plain fade
     settle();
     canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
@@ -92,7 +106,6 @@ const place = () => root.style.setProperty('--horizon', `${horizonOnPage(innerWi
 const notice = (on: boolean) => () => { noticed = on; };
 
 if (!closed()) rest();
-if (!view) { rest(); land(); }
 if (closed()) page.inert = true;
 place();
 entrance.addEventListener('click', release);
@@ -100,6 +113,8 @@ enter.addEventListener('pointerenter', notice(true));
 enter.addEventListener('pointerleave', notice(false));
 enter.addEventListener('focus', notice(true));
 enter.addEventListener('blur', notice(false));
+const pressed = (window as { pressed?: string }).pressed;
+if (closed() && pressed) { if (pressed === 'Escape') setTimeout(() => settle()); else setTimeout(release); }
 // The press that runs the entrance must not also press Index, which takes focus meanwhile
 let held = false;
 addEventListener('keydown', (event) => {
@@ -117,6 +132,32 @@ addEventListener('keyup', () => { held = false; });
 addEventListener('resize', () => { place(); view?.resize(); redraw(); });
 document.addEventListener('visibilitychange', () => { last = performance.now(); request(); });
 still.addEventListener('change', redraw);
+
+// The water below. Where it cannot be drawn, a plain gradient takes its place
+const ready = () => { if (view !== undefined) root.classList.toggle('plain', !view?.dives()); };
+onDepth((step) => { if (step === 'cross') ready(); redraw(); });
+/** Compiling keeps the graphics card busy, and it is needed for the page too. So the page goes first. */
+const begin = () => {
+  view = createScene(canvas);
+  if (!view) { root.classList.remove('early'); ready(); if (closed()) settle(); document.dispatchEvent(new Event('drawn')); }
+};
+let begun = false;
+const once = () => { if (!begun) { begun = true; begin(); } };
+try { new PerformanceObserver((seen) => { if (seen.getEntriesByName('first-contentful-paint').length) once(); }).observe({ type: 'paint', buffered: true }); } catch {}
+// Some browsers don't say, and a tab in the background paints later. Too early would only freeze a browser that is starting
+setTimeout(once, 3000);
+// An address other than the ocean's own needs no entrance
+onRoute((now_) => { if (closed() && (now_.view || now_.resume)) settle(); });
+// The browser can take the graphics away, and give them back. Meanwhile plain gradients stand in
+canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; view = null; root.classList.add('plain', 'lost'); if (closed()) settle(); });
+canvas.addEventListener('webglcontextrestored', () => { view = createScene(canvas); if (!view) return; root.classList.remove('lost'); root.classList.add('early'); redraw(); });
+// The graphics card is asked to get ready while nothing else is going on
+onRoute((now_) => {
+  if (!now_.view || warmed) return;
+  warmed = true;
+  setTimeout(() => { view?.prepare(); document.fonts.load('1em "Source Serif 4 Variable"').catch(() => {}); }, 700);
+  setTimeout(() => { if (!depth()) view?.warm(now); }, 2400);
+});
 document.addEventListener('appearance', () => { if (still.matches) { now.night = now.algae = dark(); redraw(); } });
 
 // Development only: hold one moment, for example /?replay&at=0.4
@@ -124,7 +165,8 @@ const at = import.meta.env.DEV && new URLSearchParams(location.search).get('at')
 if (at) {
   root.classList.add('flying');
   now.time = now.clock = Number(at);
-  view?.draw(now);
+  const hold = () => { if (!view || view.ready() === 'waiting') setTimeout(hold, 50); else { root.classList.remove('early'); view?.draw(now); } };
+  hold();
 } else {
   redraw();
 }

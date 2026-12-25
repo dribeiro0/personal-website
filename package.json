@@ -9,15 +9,19 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",
     "@fontsource-variable/source-serif-4": "^5.3.2",
-    "astro": "^7.5.3"
+    "astro": "^7.5.3",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
     "typescript": "^6.0.3"
   },
   "overrides": {

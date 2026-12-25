@@ -1,13 +1,19 @@
 import type { ImageMetadata } from 'astro';
+import { journalOpen } from './release';
 import ocean from '../assets/work/personal-website.webp';
 
 /**
  * Journal entries. A topic is what a piece is about, and there can be several. A format is
  * what kind of writing it is. Both lists are working choices.
  *
- * Every entry here is a sample. The titles are placeholders and the text only describes the
- * page it sits on. None of it is David's writing. Leave `sample` out for a real entry.
+ * Real entries go in `written`. There are none yet. The samples below are for judging the pages
+ * in the private preview: their titles are placeholders and their text only describes the page it
+ * sits on. None of it is David's writing, and none of it is ever built into the public site.
+ *
+ * Do not keep confidential drafts here. `draft` keeps an entry out of the site, not out of the
+ * repository or its history.
  */
+
 export const topics = ['Entrepreneurship', 'Technology', 'Reflections', 'Ideas', 'Experiences'] as const;
 export const formats = ['Essay', 'Note', 'Build log', 'Reflection', 'Opinion', 'Photo essay', 'Photograph'] as const;
 
@@ -27,8 +33,14 @@ export interface Piece {
   topics: (typeof topics)[number][];
   format: (typeof formats)[number];
   sample?: true;
+  /** Not finished: only in the private preview. */
+  draft?: true;
+  /** Stands at the head of the catalog. Without one, the newest does. */
+  featured?: true;
   body: Block[];
 }
+
+const written: Piece[] = [];
 
 const samples: Piece[] = [
   {
@@ -93,15 +105,24 @@ const samples: Piece[] = [
   },
 ];
 
-/** Newest first. */
-export const journal: Piece[] = samples.map((one) => ({ ...one, sample: true as const })).sort((a, b) => b.date.localeCompare(a.date));
+const inOrder = (pieces: Piece[]) => pieces.toSorted((a, b) => b.date.localeCompare(a.date));
+/** Whether the Journal can be read, or is only announced. */
+export const readable = (preview: boolean) => preview || journalOpen;
+/** Everything there is to read, newest first. In public only what is finished and real. */
+export const journal = (preview: boolean): Piece[] => {
+  if (preview) return inOrder([...written, ...samples.map((one) => ({ ...one, sample: true as const }))]);
+  if (!journalOpen) return [];
+  const ready = inOrder(written.filter((one) => !one.draft && !one.sample));
+  if (!ready.length) throw new Error('The Journal is set to open in src/data/release.ts, but there is nothing finished to read.');
+  return ready;
+};
 
 const part = (date: string, options: Intl.DateTimeFormatOptions) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
 export const longDate = (piece: Piece) => part(piece.date, { year: 'numeric', month: 'long', day: 'numeric' });
 export const dayOf = (piece: Piece) => Number(piece.date.slice(8));
 
 /** Entries under their month. The year is named where it changes. */
-export const months = () => {
+export const months = (journal: Piece[]) => {
   const groups: { month: string; year: string; key: string; pieces: Piece[] }[] = [];
   for (const piece of journal) {
     const key = piece.date.slice(0, 7);
@@ -109,4 +130,10 @@ export const months = () => {
     groups.at(-1)!.pieces.push(piece);
   }
   return groups.map((group, i) => ({ ...group, newYear: group.year !== groups[i - 1]?.year }));
+};
+
+/** The first words of a piece, for the catalog and for search engines. */
+export const openingOf = (piece: Piece) => {
+  const first = piece.body.find((block) => 'p' in block);
+  return first && 'p' in first ? first.p : piece.title;
 };

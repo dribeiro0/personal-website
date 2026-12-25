@@ -19,7 +19,7 @@ const { name, label, options } = Astro.props;
 
 <style>
   .selector { display: flex; white-space: nowrap; }
-  button { display: flex; flex: none; padding: 0.75rem 0.5rem; opacity: 0.62; transition: opacity 0.4s var(--ease); }
+  button { display: flex; flex: none; padding: 0.75rem 0.5rem; opacity: var(--faint, 0.62); transition: opacity 0.4s var(--ease); }
   button:hover, button:focus-visible, button[aria-pressed='true'] { opacity: 1; }
   button[aria-pressed='true'] { font-weight: 700; }
 

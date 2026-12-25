@@ -1,7 +1,7 @@
 /**
  * The shape of the interface. It is always one sheet, cut in two along a seam that is only
  * seen when the halves part: Work is wide, About is smaller, and Journal is two surfaces with
- * the ocean between them. Every point of the outline moves on its own, those further down a
+ * the ocean between them. The résumé's card grows out of whatever is open in the same way. Every point of the outline moves on its own, those further down a
  * little later, so a change runs through the edges like a tide and ends in straight lines.
  */
 import { still } from './motion';
@@ -14,13 +14,8 @@ const SIDE = 14;
 /** How much later the last point leaves than the first, as part of the whole. */
 const TIDE = 0.3;
 
-const panel = document.querySelector<HTMLDialogElement>('#panel')!;
-const edge = panel.querySelector<SVGPathElement>('#edge path')!;
-/** The outline as it is now, so a change can begin halfway through another. */
-let now: [Points, Points] | undefined;
-let resting: [Rect, Rect] | undefined;
-let frame = 0;
-let finish: (() => void) | undefined;
+/** Milliseconds for a change from one shape to another. */
+export const CHANGE = 780;
 
 const outline = ({ x, y, w, h }: Rect): Points => {
   const points: Points = [];
@@ -52,57 +47,67 @@ const write = (points: Points, skip = -1, over = 0) => {
 };
 /** Right side of the first half against left side of the second. */
 const touching = ([a, b]: [Points, Points]) => Array.from({ length: SIDE + 1 }, (_, n) => a[(SIDE + n) * 2] - b[((SIDE * 4 - n) % (SIDE * 4)) * 2]).every((gap) => Math.abs(gap) < 0.6);
-const cut = (shape: [Points, Points]) => {
-  now = shape;
-  const one = touching(shape);
-  panel.style.clipPath = `path('${write(shape[0], -1, one ? 1 : 0)}${write(shape[1])}')`;
-  edge.setAttribute('d', one ? write(shape[0], 1) + write(shape[1], 3) : write(shape[0]) + write(shape[1]));
-  panel.dataset.cut = '';
-};
-/** Whole again: nothing to cut, and the panel's own border is the edge. */
-const mend = () => { panel.style.clipPath = ''; delete panel.dataset.cut; };
-
 /** One surface is still two halves that touch. The seam is where they will part. */
 export const halves = (rect: Rect, seam = 0.38): [Rect, Rect] => [{ ...rect, w: rect.w * seam }, { ...rect, x: rect.x + rect.w * seam, w: rect.w * (1 - seam) }];
-export const whole = (): Rect => ({ x: 0, y: 0, w: panel.offsetWidth, h: panel.offsetHeight });
 
-/**
- * Change to these two surfaces. Resolves when they rest, or at once when another change takes
- * over. Without a duration it is immediate.
- */
-export const reshape = (to: [Rect, Rect], duration = 0, { from, tide = TIDE }: { from?: [Rect, Rect]; tide?: number } = {}) => {
-  cancelAnimationFrame(frame);
-  finish?.();
-  finish = undefined;
-  const box = whole();
-  const full = Math.abs(to[0].w + to[1].w - box.w) < 1 && [0, 1].every((n) => to[n].y === 0 && Math.abs(to[n].h - box.h) < 1);
-  const end = to.map(outline) as [Points, Points];
-  const start = from ? from.map(outline) as [Points, Points] : now ?? halves(box).map(outline) as [Points, Points];
-  resting = to;
-  const arrived = () => { cut(end); if (full) mend(); };
-  if (!duration || still.matches) { arrived(); return Promise.resolve(true); }
-  return new Promise<boolean>((done) => {
-    finish = () => done(false);
-    const began = performance.now();
-    const tick = (time: number) => {
-      const t = Math.min(Math.max((time - began) / duration, 0), 1);
-      if (t >= 1) { arrived(); finish = undefined; done(true); return; }
-      cut(start.map((points, half) => points.map((value, n) => {
-        const late = lateness[n >> 1] * tide;
-        return value + (end[half][n] - value) * ease(Math.min(Math.max((t - late) / (1 - tide), 0), 1));
-      })) as [Points, Points]);
+/** Cuts `sheet` to shape and draws `edge` around it. Places are counted from the upper left of the sheet. */
+export const createForm = (sheet: HTMLElement, edge: SVGPathElement) => {
+  /** The outline as it is now, so a change can begin halfway through another. */
+  let now: [Points, Points] | undefined;
+  let resting: [Rect, Rect] | undefined;
+  let frame = 0;
+  let finish: (() => void) | undefined;
+  const cut = (shape: [Points, Points]) => {
+    now = shape;
+    const one = touching(shape);
+    sheet.style.clipPath = `path('${write(shape[0], -1, one ? 1 : 0)}${write(shape[1])}')`;
+    edge.setAttribute('d', one ? write(shape[0], 1) + write(shape[1], 3) : write(shape[0]) + write(shape[1]));
+    sheet.dataset.cut = '';
+  };
+  /** Whole again: nothing to cut, and the panel's own border is the edge. */
+  const mend = () => { sheet.style.clipPath = ''; delete sheet.dataset.cut; };
+
+  const whole = (): Rect => ({ x: 0, y: 0, w: sheet.offsetWidth, h: sheet.offsetHeight });
+
+  /**
+   * Change to these two surfaces. Resolves when they rest, or at once when another change takes
+   * over. Without a duration it is immediate.
+   */
+  const reshape = (to: [Rect, Rect], duration = 0, { from, tide = TIDE }: { from?: [Rect, Rect]; tide?: number } = {}) => {
+    cancelAnimationFrame(frame);
+    finish?.();
+    finish = undefined;
+    const box = whole();
+    const full = Math.abs(to[0].w + to[1].w - box.w) < 1 && [0, 1].every((n) => to[n].y === 0 && Math.abs(to[n].h - box.h) < 1);
+    const end = to.map(outline) as [Points, Points];
+    const start = from ? from.map(outline) as [Points, Points] : now ?? halves(box).map(outline) as [Points, Points];
+    resting = to;
+    const arrived = () => { cut(end); if (full) mend(); };
+    if (!duration || still.matches) { arrived(); return Promise.resolve(true); }
+    return new Promise<boolean>((done) => {
+      finish = () => done(false);
+      const began = performance.now();
+      const tick = (time: number) => {
+        const t = Math.min(Math.max((time - began) / duration, 0), 1);
+        if (t >= 1) { arrived(); finish = undefined; done(true); return; }
+        cut(start.map((points, half) => points.map((value, n) => {
+          const late = lateness[n >> 1] * tide;
+          return value + (end[half][n] - value) * ease(Math.min(Math.max((t - late) / (1 - tide), 0), 1));
+        })) as [Points, Points]);
+        frame = requestAnimationFrame(tick);
+      };
+      cut(start);
       frame = requestAnimationFrame(tick);
-    };
-    cut(start);
-    frame = requestAnimationFrame(tick);
-  });
-};
+    });
+  };
 
-/** Whether a point on the screen lies within the interface. The gap between two surfaces counts, so a slip there closes nothing. */
-export const covers = (x: number, y: number) => {
-  const box = panel.getBoundingClientRect();
-  const [a, b] = resting ?? halves(whole());
-  const left = box.left + Math.min(a.x, b.x), right = box.left + Math.max(a.x + a.w, b.x + b.w);
-  const top = box.top + Math.min(a.y, b.y), bottom = box.top + Math.max(a.y + a.h, b.y + b.h);
-  return x >= left && x <= right && y >= top && y <= bottom;
+  /** Whether a point on the screen lies within the interface. The gap between two surfaces counts, so a slip there closes nothing. */
+  const covers = (x: number, y: number) => {
+    const box = sheet.getBoundingClientRect();
+    const [a, b] = resting ?? halves(whole());
+    const left = box.left + Math.min(a.x, b.x), right = box.left + Math.max(a.x + a.w, b.x + b.w);
+    const top = box.top + Math.min(a.y, b.y), bottom = box.top + Math.max(a.y + a.h, b.y + b.h);
+    return x >= left && x <= right && y >= top && y <= bottom;
+  };
+  return { reshape, covers, whole };
 };
