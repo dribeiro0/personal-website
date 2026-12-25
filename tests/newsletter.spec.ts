@@ -295,6 +295,7 @@ test('the notice is a page of its own, and there are no cookies', async ({ page,
   await expect(page).toHaveURL(/\/privacy\/?$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'ribeiro8@bu.edu' })).toBeVisible();
+  await expect(page.getByText('This website uses Cloudflare Web Analytics')).toHaveCount(1);
   expect(await context.cookies()).toEqual([]);
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
