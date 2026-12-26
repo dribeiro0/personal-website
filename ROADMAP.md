@@ -16,13 +16,14 @@
 - [x] Phones, tried by hand
 - [x] Firefox no longer stops while the ocean is prepared
 - [x] A quiet control that pauses whatever moves by itself
-- [ ] Safari on a Mac and a screen reader
-- [ ] The newsletter, built and closed until emails may go out
-- [ ] Protected branch and environments, then the launch switch
+- [x] Protected branch and environments
+- [ ] The launch switch
 
 A date does not replace a check.
 
 ## Later
 
+- [Safari on a Mac and a screen reader](docs/compatibility.md)
+- The newsletter: built, and closed until emails may go out
 - The first pieces in the [Journal](docs/design/journal.md)
 - A private side where content is written and approved. It lives in [a repository of its own](docs/decisions/0005-two-repositories.md)
