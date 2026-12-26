@@ -64,6 +64,7 @@ If it stops, the last lines say why. What it means:
 | The check after *Deploy* failed otherwise | The new version **is** live. Roll back, then look for the reason |
 | CI stops at *Audit dependencies*, and the fix is urgent | Someone published a new advisory. Update the package in the same pull request. If there is no fixed version, say so there, and leave that one check out until there is |
 | Artifact not found | It is older than 60 days. Run CI on `main` anew by merging something, and release that |
+| The artifact has repository … | It was packed before the repository got its present name. *Re-run all jobs* of that CI run, then release it again |
 
 To look again at any time, without changing anything: `node tools/release/smoke.mjs https://...`, with `ACCESS_CLIENT_ID` and
 `ACCESS_CLIENT_SECRET` in the environment, or `PROTECTED=false` after the launch.
@@ -93,7 +94,8 @@ Only with David's word, and with everything under *Now* in the [roadmap](../ROAD
 2. Cloudflare: *Workers & Pages > `site-production` > Access*: make this Worker public. The same for `newsletter-production`.
    **Not** for the two of staging. Then the record and the rule for `www`, step 11 above.
 3. GitHub: variable `LAUNCHED` = `true`.
-4. `PROTECTED=false NEWSLETTER=true node tools/release/smoke.mjs https://d-ribeiro.com`, and the site in a private window.
+4. `PROTECTED=false node tools/release/smoke.mjs https://d-ribeiro.com`, and the site in a private window. With `NEWSLETTER=true`
+   only once the newsletter is open: before that it rightly does not answer, and the check would fail.
 5. Staging in a private window: it still asks for a sign-in.
 
 To close it again: undo step 2. That takes effect without a release.
@@ -106,7 +108,7 @@ delete the old one.
 | Key | New one | Put in place | Try |
 |---|---|---|---|
 | Cloudflare tokens | *Account API tokens* | GitHub secret | Release or roll back staging |
-| Access service token | *Service Tokens*, a second one, and add it to the policy | Both GitHub secrets | Release staging |
+| Access service token | *Service Tokens*, a second one, and add it to the policy. After a leak: *Rotate secret* with **Revoke immediately**, or the old one keeps working for a while | Both GitHub secrets | Release staging |
 | beehiiv key | beehiiv's settings | `wrangler secret put BEEHIIV_API_KEY`, for each target. Active at once | Sign up with an address of your own |
 | Turnstile secret | *Turnstile > the widget > Settings*, rotate | `wrangler secret put TURNSTILE_SECRET` | The same |
 
