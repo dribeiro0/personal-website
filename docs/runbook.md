@@ -91,14 +91,14 @@ back to the first. The workflow compares every file with those of the first, so 
 Only with David's word, and with everything under *Now* in the [roadmap](../ROADMAP.md) done.
 
 1. Merge the [launch switch](delivery.md#the-launch-switch), and release it to staging and production.
-2. Cloudflare: *Workers & Pages > `site-production` > Access*: make this Worker public. The same for `newsletter-production`.
-   **Not** for the two of staging. Then the record and the rule for `www`, step 11 above.
+2. Cloudflare: *Zero Trust > Access controls > Applications*: delete the application for `d-ribeiro.com`. **Never** the one for
+   staging. Then the record and the rule for `www`, step 11 above.
 3. GitHub: variable `LAUNCHED` = `true`.
 4. `PROTECTED=false node tools/release/smoke.mjs https://d-ribeiro.com`, and the site in a private window. With `NEWSLETTER=true`
    only once the newsletter is open: before that it rightly does not answer, and the check would fail.
 5. Staging in a private window: it still asks for a sign-in.
 
-To close it again: undo step 2. That takes effect without a release.
+To close it again: make that application anew, with the same two policies. That takes effect without a release.
 
 ## Changing keys
 

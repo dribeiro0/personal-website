@@ -243,7 +243,7 @@ notes are in [security.md](security.md).
   screen reader. Secondary text in
   the panel measures 5.5 to 1 by day and 6.4 by night, and the resting Timeline names, which are
   large and bold, 3.9 and 4.9.
-- The page is marked `noindex` on purpose and has no public address yet. Canonical links, the share image,
+- Canonical links, the share image,
   `robots.txt` and the sitemap appear once `site` is set in `astro.config.mjs`.
 
 ### Accidental complexity

@@ -77,9 +77,9 @@ what arrives.
 **Why not a year.** The host gives a 404 below `/_astro/` the same time. While a release spreads, which takes seconds, a
 visitor could get one, and would keep it. With a day that heals by itself, and asking again costs almost nothing.
 
-**Strict-Transport-Security** is written down in `_headers` as a note, not sent. It tells browsers never to use http here
-again, and cannot be taken back before its time is up. So it comes with the launch, on our own domain, first for a day,
-and for a year (`31536000`) once that has worked for a week. `includeSubDomains` would also bind the private side,
+**Strict-Transport-Security** is sent since the launch, for a day at first. It tells browsers never to use http here
+again, and cannot be taken back before its time is up. It is set
+to a year (`31536000`) once that has worked for a week. `includeSubDomains` would also bind the private side,
 and `preload` is close to permanent: neither without David's word.
 
 **The Content-Security-Policy** and the hashes in it have their own test. Everything comes from the site itself. Styles may
@@ -105,7 +105,7 @@ production when the files were built with another address, or none.
 
 ## The launch switch
 
-One small pull request, and nothing else in it:
+One small pull request, and nothing else in it. This is what it did:
 
 1. `src/layouts/Site.astro`: remove the `noindex` line.
 2. `public/_headers`: remove `X-Robots-Tag: noindex`, add `Strict-Transport-Security: max-age=86400`.
