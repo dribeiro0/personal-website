@@ -10,16 +10,7 @@
 - **Security:** a [threat model](docs/threat-model.md), and a disclosure audit before anything became public.
 - **A release candidate on staging**, behind a sign-in: headers checked on the real host, a rehearsed way back, three
   independent audits.
-
-## Now: the launch
-
-- [x] Phones, tried by hand
-- [x] Firefox no longer stops while the ocean is prepared
-- [x] A quiet control that pauses whatever moves by itself
-- [x] Protected branch and environments
-- [ ] The launch switch
-
-A date does not replace a check.
+- **Launch**, `v1.0.0`, 25 December 2026: open at [d-ribeiro.com](https://d-ribeiro.com). Staging stays behind a sign-in.
 
 ## Later
 
