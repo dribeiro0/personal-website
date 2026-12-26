@@ -24,6 +24,6 @@ A date does not replace a check.
 ## Later
 
 - [Safari on a Mac and a screen reader](docs/compatibility.md)
-- The newsletter: built, and closed until emails may go out
+- The first newsletter. Addresses are collected, and no email goes out before the owner says so
 - The first pieces in the [Journal](docs/design/journal.md)
 - A private side where content is written and approved. It lives in [a repository of its own](docs/decisions/0005-two-repositories.md)

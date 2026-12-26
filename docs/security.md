@@ -18,7 +18,7 @@ and what stands against it, is in the [threat model](threat-model.md).
 - The newsletter is the exception. The address someone types goes to the Worker, which passes it to beehiiv and keeps
   nothing, neither in storage nor in logs. Cloudflare's Turnstile checks that a person is there. It is asked for only when
   someone uses the form. The page `/privacy` says all of this
-- Nobody is subscribed without pressing the link in the confirmation email
+- Signing up sends no email for now. Before the first newsletter everyone is asked to confirm
 
 ## If a key leaks
 

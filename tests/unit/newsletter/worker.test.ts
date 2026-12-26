@@ -62,13 +62,13 @@ for (const env of ['staging', 'production']) {
       const asked: string[] = [];
       const sent = internet(({ url, body }) => {
         asked.push(new URL(url).hostname);
-        return url.includes('siteverify') ? Response.json(body.response === TOKEN ? { success: true, hostname: host, action: 'subscribe' } : { success: false, 'error-codes': ['invalid-input-response'] }) : Response.json({ data: { id: 'sub_1', status: 'pending' } });
+        return url.includes('siteverify') ? Response.json(body.response === TOKEN ? { success: true, hostname: host, action: 'subscribe' } : { success: false, 'error-codes': ['invalid-input-response'] }) : Response.json({ data: { id: 'sub_1', status: 'active' } });
       });
       // Straight to the Worker: on the way through wrangler's own server https becomes http
       const ask = async (body: object) => { const said = await server.getWorker().fetch(at, send(body, { origin: `https://${host}` })); return [said.status, await said.text()]; };
       assert.deepEqual(await ask(good), [202, '{"ok":true}']);
       assert.deepEqual(asked, ['challenges.cloudflare.com', 'api.beehiiv.com']);
-      assert.equal(sent[1].body.double_opt_override, 'on');
+      assert.equal(sent[1].body.double_opt_override, 'off');
       // What a computer accepts is nothing here
       assert.deepEqual(await ask({ ...good, token: TEST_TOKEN }), [403, '{"error":"challenge"}']);
       const log = JSON.stringify(server.getLogs());

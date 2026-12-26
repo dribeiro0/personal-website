@@ -5,8 +5,8 @@ People can sign up below the first words of the Journal. A small Worker takes th
 does the Worker. Why it is built this way is in [decision 0001](decisions/0001-public-and-private-apart.md) and
 [decision 0003](decisions/0003-newsletter-behind-an-interface.md).
 
-**State on 25 December 2026:** built and tested with stand-ins. Not deployed, and never tried against beehiiv. The two
-Turnstile widgets exist, and the page knows their public keys. What is missing is in [Setting it up](#setting-it-up).
+**State on 25 December 2026:** collects addresses and sends no email. The two
+Turnstile widgets exist, and the page knows their public keys. What has to happen before an email goes out is in [Before the first newsletter](#before-the-first-newsletter).
 
 ```mermaid
 flowchart LR
@@ -14,9 +14,7 @@ flowchart LR
   turnstile -- "2. token" --> page
   page -- "3. POST address, source, token" --> worker[Newsletter Worker]
   worker -- "4. is the token real?" --> turnstile
-  worker -- "5. subscribe, double opt-in" --> beehiiv[beehiiv]
-  beehiiv -- "6. confirmation email" --> inbox[Inbox]
-  inbox -- "7. link pressed: subscribed" --> beehiiv
+  worker -- "5. subscribe, no email" --> beehiiv[beehiiv]
 ```
 
 ## Files
@@ -84,7 +82,7 @@ Turnstile, beehiiv.
 - **Turnstile** must confirm the token, this host and the action `subscribe`. When it cannot be asked within 5 seconds, nobody
   gets in. The visitor's IP is not sent along, as [that is optional](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
   and Cloudflare has seen it already.
-- **beehiiv** gets 8 seconds. It is told `double_opt_override: on`, `reactivate_existing: false` and
+- **beehiiv** gets 8 seconds. It is told `double_opt_override: off`, `reactivate_existing: false` and
   `send_welcome_email: false`, whatever the publication is set to, and where the sign-up came from.
   Fields: [Create subscription](https://developers.beehiiv.com/api-reference/subscriptions/create).
 
@@ -140,8 +138,16 @@ not possible yet. To stop them faster, delete the Worker's route in the Cloudfla
 
 ## Setting it up
 
-**Closed for now.** `OPEN` in `workers/newsletter/src/shared.ts` is `false`: the page says that signing up is not possible yet, and
-nobody gets an email. To open: deploy the Worker with its secrets first, then set it to `true` and release both.
+**Addresses are collected, and no email is sent**, not even one to confirm. To close it, set `OPEN` in
+`workers/newsletter/src/shared.ts` to `false` and release the site: the page then says that signing up is not possible yet.
+
+### Before the first newsletter
+
+Not before the owner says so, and not before 1 January 2027.
+
+1. Set `double_opt_override` in `beehiiv.ts` to `on` again, and correct the form's last message, `/privacy` and the tests with it.
+2. Everyone who signed up before that never confirmed. Ask them once to confirm, and remove whoever does not.
+3. A postal address and the right reply-to. See [below](#what-the-law-asks-for).
 
 **Secrets are typed only into `wrangler secret put`, in one's own terminal. Never into a chat, a file, a GitHub variable or an
 issue.** Everything here fits into free plans, as of 25 December 2026: Workers, Turnstile, and beehiiv's Free plan, which
@@ -149,7 +155,7 @@ issue.** Everything here fits into free plans, as of 25 December 2026: Workers, 
 
 ### At beehiiv
 
-- Double opt-in on, welcome email off. The Worker asks for both anyway. This covers every other way in.
+- Welcome email and every automation off. The Worker asks for no email anyway. This covers every other way in.
 - **Reply-to must be set.** Left empty, it is [the email of the account](https://www.beehiiv.com/support/article/12283814343831-how-to-set-or-change-your-publications-reply-to-address).
 - A postal address in the footer. See [below](#what-the-law-asks-for).
 - beehiiv's own sign-up forms and pages hidden or off, so there is one way in.
@@ -172,7 +178,8 @@ GitHub deploys the code, and never sees these values.
 too. That cannot be narrowed. The Worker takes only tokens made for its own host.
 
 **The API keys.** Only `subscriptions:write`, so that a stolen key cannot
-[read or export the list](https://developers.beehiiv.com/welcome/create-an-api-key). A wider key is not all right.
+[read or export the list](https://developers.beehiiv.com/welcome/create-an-api-key). On 25 December 2026 beehiiv's page offered
+no choice of rights, only of the publication. So the key can do more than it needs: it is kept as a secret of the two Workers and nowhere else.
 
 The commands are in the [runbook](runbook.md#first-setup). Wrangler refuses to deploy while a secret is missing.
 
@@ -197,8 +204,8 @@ those subscribers and the staging key are deleted. Staging then answers 503, whi
 
 With the owner's own addresses. These are the things only the real services can answer.
 
-- [ ] A new address gets one confirmation email, is `pending` before the link is pressed and `active` after
-- [ ] No welcome email, neither before nor after
+- [ ] A new address is on the list, and gets no email at all
+- [ ] Before the first newsletter, with confirming on again: one confirmation email, `pending` before the link is pressed and `active` after
 - [ ] Answers for a new, a pending, an active and an unsubscribed address are all 202
 - [ ] An unsubscribed address stays unsubscribed, and gets no email
 - [ ] Whether a pending address gets a second email, and how soon. The same for `name+1@` and other spellings
@@ -217,7 +224,7 @@ touch the main one. beehiiv shows the records to add. In Cloudflare they must be
 
 - Signing up is a choice of its own: nothing is ticked in advance, and nothing depends on it. The sentence beside the form
   says what comes. Another kind of email needs another consent.
-- Nobody is subscribed before pressing the link in their inbox. beehiiv keeps the date of signing up. Whether it also
+- For now an address is on the list at once, without proof that it belongs to whoever typed it. beehiiv keeps the date of signing up. Whether it also
   shows when someone confirmed is not in its documentation, and worth a look on staging.
 - Who left stays out, also when someone types their address again. The form cannot tell them so without telling everyone.
   They write, as the privacy notice says, and are turned on again in beehiiv.
@@ -229,8 +236,7 @@ touch the main one. beehiiv shows the records to add. In Cloudflare they must be
 The American [CAN-SPAM rules](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business) ask for a postal address
 in every marketing email, honest senders and subjects, and a way out that is honoured within 10 business days. beehiiv's
 [own rules](https://www.beehiiv.com/aup) ask for the address in every email. It may be a post office box, or a private mailbox at a
-registered agency. **No newsletter is sent, and sign-up does not open to the public, before there is one.** The site can launch without:
-as long as production has no site key, the form says that signing up is not possible yet. Readers in Europe or Brazil have
+registered agency. **No newsletter is sent before there is one.** Collecting addresses sends nothing. Readers in Europe or Brazil have
 further rights, and the notice offers everyone the same: seeing, correcting and deleting. This is a reading of public pages, not legal advice.
 
 ### Privacy page
@@ -249,7 +255,7 @@ further rights, and the notice offers everyone the same: seeing, correcting and 
 | What someone tries | What stops it |
 |---|---|
 | A script that signs up thousands | Turnstile for each try, ten tries a minute for each IP, two for each mailbox, and the WAF rule |
-| Signing up somebody else | They get an email that they can ignore. Spellings of one mailbox are counted together, two a minute. Over hours somebody patient could still cause a few, unless beehiiv holds them back: one of the checks on staging |
+| Signing up somebody else | They get no email. Before the first newsletter everyone is asked to confirm. Spellings of one mailbox are counted together, two a minute. Over hours somebody patient could still cause a few, unless beehiiv holds them back: one of the checks on staging |
 | Finding out who is subscribed | The same answer for everyone. See [what is left](#what-a-stranger-can-still-learn) |
 | Using the form from another site | Origin, Sec-Fetch-Site, and the host inside the token |
 | Using up beehiiv's limit, [30 requests a minute](https://developers.beehiiv.com/welcome/rate-limiting) on the free plan | Only slowed down: from many IPs, with many solved challenges, it would stop sign-ups for that time |
