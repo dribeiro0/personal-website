@@ -22,8 +22,8 @@ const siteKeys: Partial<Record<string, string>> = {
 };
 export const hosts = Object.keys(siteKeys);
 /**
- * Whether people may sign up yet. Each sign-up sends an email, and none is to be sent before David says so. While this
- * is false the page says that it is not possible yet, on every host but this computer. The Worker is not deployed then.
+ * Whether people may sign up. Signing up sends no email for now: see beehiiv.ts. While this is false the page says that it
+ * is not possible yet, on every host but this computer.
  */
-export const OPEN: boolean = false;
+export const OPEN: boolean = true;
 export const siteKeyFor = (host: string) => (Object.hasOwn(siteKeys, host) && (OPEN || siteKeys[host] === TEST_KEY) ? siteKeys[host] : undefined);

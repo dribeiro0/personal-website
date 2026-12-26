@@ -73,7 +73,7 @@ test('it waits for the shell to answer, and leaves the two lines where they are'
   const before = await page.locator('.answer').boundingBox();
   await field(page).fill('ana@example.com');
   await page.keyboard.press('Enter');
-  await expect(told(page)).toContainText('Almost there');
+  await expect(told(page)).toContainText('Thank you');
   expect(await page.locator('.answer').boundingBox()).toEqual(before);
 });
 
@@ -92,7 +92,7 @@ test('signing up, by keyboard alone', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(button(page)).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(told(page)).toContainText('to confirm it is on its way to your inbox');
+  await expect(told(page)).toContainText('once there is something to share');
   await expect(told(page)).toBeFocused();
   await expect(field(page)).toBeHidden();
   expect(sent.map((one) => JSON.parse(one))).toEqual([{ email: 'Ana@example.com', source: 'journal', token: 'XXXX.DUMMY.TOKEN.XXXX' }]);
@@ -125,7 +125,7 @@ test('an address that cannot be one is said, and can be corrected', async ({ pag
   expect(sent.length).toBe(1);
   await field(page).fill('ana@example.com');
   await page.keyboard.press('Enter');
-  await expect(told(page)).toContainText('Almost there');
+  await expect(told(page)).toContainText('Thank you');
 });
 
 test('pressed twice, it is sent once', async ({ page }) => {
@@ -138,7 +138,7 @@ test('pressed twice, it is sent once', async ({ page }) => {
   await expect(told(page)).toHaveText('One moment.');
   await expect(button(page)).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(told(page)).toContainText('Almost there');
+  await expect(told(page)).toContainText('Thank you');
   expect(sent).toBe(1);
 });
 
@@ -155,7 +155,7 @@ test('what fails says so, keeps the address, and works the next time with a new 
     await expect(button(page)).toBeFocused();
   }
   await button(page).click();
-  await expect(told(page)).toContainText('Almost there');
+  await expect(told(page)).toContainText('Thank you');
   expect(await page.evaluate(() => (window as unknown as { removed: number }).removed)).toBe(3);
 });
 
@@ -194,7 +194,7 @@ test('Cloudflare blocked: the site works, it says why, and the next try loads it
   expect(blocked).toBe(before);
   await page.unroute('https://challenges.cloudflare.com/**', block);
   await button(page).click();
-  await expect(told(page)).toContainText('Almost there');
+  await expect(told(page)).toContainText('Thank you');
 });
 
 for (const [width, height, size] of [[1000, 700, 'flexible'], [320, 640, 'compact']] as const) {
@@ -209,7 +209,7 @@ for (const [width, height, size] of [[1000, 700, 'flexible'], [320, 640, 'compac
     await expect(box).toBeInViewport({ ratio: 1 });
     expect((await widgets(page))[0].size).toBe(size);
     await box.click();
-    await expect(told(page)).toContainText('Almost there');
+    await expect(told(page)).toContainText('Thank you');
     await expect(page.locator('.check')).toBeHidden();
   });
 }
@@ -257,7 +257,7 @@ for (const [width, height] of [[1440, 900], [1000, 700], [1024, 600], [640, 400]
     for (const one of [field(page), button(page)]) expect((await one.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await field(page).fill('ana@example.com');
     await page.keyboard.press('Enter');
-    await expect(told(page)).toContainText('Almost there');
+    await expect(told(page)).toContainText('Thank you');
     await told(page).scrollIntoViewIfNeeded();
     await expect(told(page)).toBeInViewport({ ratio: 0.95 });
   });

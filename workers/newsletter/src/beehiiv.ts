@@ -11,8 +11,9 @@ export const beehiiv = ({ key, publication, report, patience = 8000 }: { key: st
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
         body: JSON.stringify({
           email,
-          // Whatever the publication is set to: nobody is subscribed until they press the link in their inbox
-          double_opt_override: 'on',
+          // Addresses are only collected for now, and no email goes out, not even one to confirm. 'on' brings that email back:
+          // docs/newsletter.md, "Before the first newsletter"
+          double_opt_override: 'off',
           // Someone who left stays out. They come back by asking, not because somebody typed their address here
           reactivate_existing: false,
           send_welcome_email: false,

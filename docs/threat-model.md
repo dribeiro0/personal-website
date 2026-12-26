@@ -39,7 +39,6 @@ flowchart LR
   visitor -->|address and token| api
   api --> turnstile
   api -->|provider key| beehiiv
-  beehiiv -->|confirmation email| visitor
   stranger -.->|read and tested, never deployed| repo
   release -->|deployment token| site
   release -->|deployment token| api
@@ -67,7 +66,7 @@ Likelihood and impact are judgements: low, medium, high.
 | **Script injection (XSS)** | Low | Medium | No input reaches the page as HTML. The security policy allows the site's own scripts, three small ones by their hash, and two from Cloudflare: Turnstile, and the counter of visits. See [the review](#review-of-the-browser-code) | Nothing |
 | **Unsafe content in entries** | Low | Medium | Content is written by David and escaped by Astro. The schemas refuse scripts and unknown link types, and the PDF viewer takes only web, mail and phone links | Nothing |
 | **Misuse of the newsletter address** | High | Low | Ten tries a minute for each visitor, small requests only, own origin only, Turnstile checked by the server, plain answers: [newsletter](newsletter.md#abuse). Not deployed | One rate limiting rule in Cloudflare as a second fence. The free plan stops at its limit and cannot cost anything |
-| **Subscription bombing**: signing up others | High | Medium | Turnstile and the limit slow it, confirmation by email keeps the list clean, and the answer is the same whether an address is known or not. One confirmation can still reach a stranger | Try it on staging with own addresses |
+| **Subscription bombing**: signing up others | High | Medium | Turnstile and the limit slow it, no email is sent for now, and the answer is the same whether an address is known or not. Strangers' addresses can stand on the list | Ask everyone to confirm before the first newsletter |
 | **A leaked key** | Low | High | No key exists in the repository or in GitHub. `.gitignore` covers local ones | Keys only in Cloudflare and GitHub, each able to do one thing: [runbook](runbook.md#first-setup). GitHub protects them properly only once the repository is public or on a paid plan. [What to do if one leaks](security.md#if-a-key-leaks) |
 | **A bad package or action** | Medium | High | Lockfile, exact action versions by hash, only GitHub's own actions, read-only token, audit on every change, Dependabot with a week's wait. A release installs without running the packages' own scripts, in a step that has no key | Look at what changes in the lockfile |
 | **A hostile pull request**, once public | Medium | Medium | CI has no secrets and only reads | Approval before a stranger's workflow runs. Protect `main`. Never `pull_request_target`. Deploy only from `main` |

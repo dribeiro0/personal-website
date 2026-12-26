@@ -4,7 +4,7 @@
 
 ## Decision
 
-- beehiiv keeps the addresses, asks people to confirm, and sends the emails. It is the only place where an address is stored.
+- beehiiv keeps the addresses and sends the emails. Asking people to confirm is off until the first newsletter. It is the only place where an address is stored.
 - The Worker knows it through one function, `subscribe()`, which answers `accepted` or `unavailable`. Everything
   about beehiiv is in `workers/newsletter/src/beehiiv.ts`.
 - Nothing is kept on our side: no database, no queue, no copy.

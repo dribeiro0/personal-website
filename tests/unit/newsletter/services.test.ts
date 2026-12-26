@@ -13,7 +13,7 @@ const passed = { success: true, hostname: HOST, action: 'subscribe', challenge_t
 const kept = (status: string) => Response.json({ data: { id: 'sub_1', email: EMAIL, status } });
 const atTurnstile = ({ url }: Sent) => url.startsWith('https://challenges.cloudflare.com/');
 /** Turnstile says one thing and beehiiv another. */
-const world = (challenge: unknown, service: () => Response | Error | undefined = () => kept('pending')) => internet((sent) => (atTurnstile(sent) ? (challenge instanceof Response || challenge instanceof Error ? challenge : Response.json(challenge)) : service()));
+const world = (challenge: unknown, service: () => Response | Error | undefined = () => kept('active')) => internet((sent) => (atTurnstile(sent) ? (challenge instanceof Response || challenge instanceof Error ? challenge : Response.json(challenge)) : service()));
 const outcome = async (changes: Partial<Env> = {}) => { const said = await worker.fetch(ask(), { ...env, ...changes }); return [said.status, await said.text()]; };
 const ACCEPTED = [202, '{"ok":true}'], REFUSED = [403, '{"error":"challenge"}'], DOWN = [503, '{"error":"unavailable"}'];
 
@@ -34,7 +34,7 @@ test('what is sent, and to whom', async () => {
   assert.deepEqual(sent[0].body, { secret: SECRET, response: TOKEN });
   assert.equal(sent[1].url, `https://api.beehiiv.com/v2/publications/${PUBLICATION}/subscriptions`);
   assert.equal(sent[1].headers.get('authorization'), `Bearer ${KEY}`);
-  assert.deepEqual(sent[1].body, { email: EMAIL, double_opt_override: 'on', reactivate_existing: false, send_welcome_email: false, utm_source: 'website', utm_campaign: 'journal' });
+  assert.deepEqual(sent[1].body, { email: EMAIL, double_opt_override: 'off', reactivate_existing: false, send_welcome_email: false, utm_source: 'website', utm_campaign: 'journal' });
   assert.deepEqual(sent.map(({ redirect }) => redirect), ['manual', 'manual']);
 });
 test('nobody can tell a new address from a known one', async () => {
@@ -58,7 +58,7 @@ test('a token that is expired, used, invented, or from elsewhere is no good', as
 });
 test('the same token does not work twice', async () => {
   const used = new Set();
-  internet((sent) => (atTurnstile(sent) ? Response.json(used.has(sent.body.response) ? { success: false, 'error-codes': ['timeout-or-duplicate'] } : (used.add(sent.body.response), passed)) : kept('pending')));
+  internet((sent) => (atTurnstile(sent) ? Response.json(used.has(sent.body.response) ? { success: false, 'error-codes': ['timeout-or-duplicate'] } : (used.add(sent.body.response), passed)) : kept('active')));
   assert.deepEqual([await outcome(), await outcome()], [ACCEPTED, REFUSED]);
 });
 test('when Turnstile cannot be asked, nobody gets in', async () => {
