@@ -99,8 +99,15 @@ const { base } = Astro.props;
     /* Placed against the whole view, so it holds still while the names scroll */
     [data-mode='timeline'] .frame { left: calc(var(--gutter) + 1%); top: 5%; width: 30%; aspect-ratio: 1; visibility: hidden; opacity: 0; transition: opacity 0.55s var(--ease), visibility 0.55s; pointer-events: none; }
     [data-mode='timeline'] .current .frame :global(img) { filter: none; }
-    [data-mode='timeline'] .caption { position: absolute; left: calc(var(--gutter) + 1%); bottom: 1.5rem; display: block; max-width: 34%; color: var(--mute); }
+    [data-mode='timeline'] .caption { position: absolute; left: calc(var(--gutter) + 1%); bottom: 1.5rem; display: block; color: var(--mute); white-space: nowrap; }
     [data-mode='timeline'] .current .frame { visibility: visible; opacity: 1; }
+  }
+
+  /* A wide and low view makes the image smaller, so that the line below it keeps its place. On the lowest the whole card
+     scrolls, and there is room */
+  @media (min-width: 761px) and (min-height: 561px) {
+    .work[data-mode='timeline'] { container-type: size; }
+    [data-mode='timeline'] .frame { width: min(30cqw, 95cqh - 4rem); }
   }
 
   @media (max-width: 760px) {

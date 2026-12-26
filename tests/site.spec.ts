@@ -571,6 +571,20 @@ test.describe('the categories of Work', () => {
     await at(page, '/work', 'work');
   });
 
+  for (const [width, height] of [[1024, 600], [1280, 561], [1366, 768], [1536, 730], [2560, 1080], [1280, 500], [768, 1024]]) test(`in the timeline the line below the image never lies on it, at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/work');
+    await at(page, '/work', 'work');
+    await page.locator('[data-selector="mode"] [value="timeline"]').click();
+    await page.waitForTimeout(1200);
+    for (const link of await page.locator('.work li a').all()) {
+      await link.focus();
+      const frame = (await page.locator('.work .current .frame').boundingBox())!, line = (await page.locator('.work .caption').boundingBox())!;
+      expect(frame.width).toBeGreaterThan(150);
+      expect(Math.abs(frame.width - frame.height)).toBeLessThan(2);
+      expect(line.y - (frame.y + frame.height)).toBeGreaterThan(8);
+    }
+  });
   for (const mode of ['gallery', 'grid', 'stack', 'timeline']) test(`every category in ${mode}, each entry once`, async ({ page }) => {
     await page.goto('/work');
     await at(page, '/work', 'work');
