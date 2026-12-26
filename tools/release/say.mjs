@@ -10,14 +10,20 @@ const LOOKS = [
   /\bcf[a-z]{1,4}_[\w-]{16,}/g,
   /\beyJ[\w-]{8,}(\.[\w-]*){0,2}/g,
   /(?<=\b(?:Bearer|Basic)\s+)[\w.~+/=-]{8,}/gi,
-  /(?<=\bCF_(?:Authorization|AppSession|Binding)=)[^;\s"']+/gi,
-  /(?<=\b(?:cf-access-client-secret|cf-access-jwt-assertion|cf-access-token|authorization|set-cookie|cookie|x-api-key)["']?\s*[:=]\s*)(?!(?:Bearer|Basic)\s)[^\r\n]+/gi,
-  /(?<=[?&](?:meta|kid|nonce|state|code|token|key|secret|signature)=)[^&\s"']+/gi,
+  /(?<=\bCF_(?:Authorization|AppSession|Binding)(?:=|%3D))[^;\s"']+/gi,
+  /(?<=\b(?:cf-access-client-secret|cf-access-jwt-assertion|cf-access-token|authorization|set-cookie|cookie|x-api-key|x-auth-key)["']?\s*[:=]\s*)(?!(?:Bearer|Basic)\s)[^\r\n]+/gi,
+  /(?<=[?&](?:meta|kid|nonce|state|code|token|access_token|client_secret|key|secret|signature)=)[^&\s"']+/gi,
+  /(?<="(?:\w*token|\w*secret|password|api_?key)\\?"\s*:\s*\\?")[^"\\]+/gi,
+  /(?<=:\/\/[^\s/:@]+:)[^\s/@]+(?=@)/g,
+  /(?<=-----BEGIN [A-Z ]*PRIVATE KEY-----)[^-]+/g,
 ];
 /** The same text without anything that opens a door. Also whatever this process was given as a key, however it looks. */
 export const hide = (text, env = process.env) => {
   let out = String(text);
-  for (const [name, value] of Object.entries(env)) if (/(TOKEN|SECRET|PASSWORD|API_KEY|CREDENTIAL)/i.test(name) && value && value.length >= 8) out = out.replaceAll(value, '[hidden]');
+  for (const [name, value] of Object.entries(env)) if (/(TOKEN|SECRET|PASSWORD|API_KEY|CREDENTIAL)/i.test(name) && value && value.length >= 8) {
+    // As it is, and as an address or a header would carry it
+    for (const form of new Set([value, encodeURIComponent(value), Buffer.from(value).toString('base64')])) out = out.replaceAll(form, '[hidden]');
+  }
   for (const one of LOOKS) out = out.replace(one, '[hidden]');
   return out;
 };
