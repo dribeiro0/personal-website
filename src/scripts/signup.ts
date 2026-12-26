@@ -99,7 +99,7 @@ form.addEventListener('submit', async (event) => {
     await leave();
     form.reset();
     // The same for everyone, whether the address is new or not
-    say('Thank you. You will hear from me once there is something to share.');
+    say('You’re in, stay tuned.');
     if (within || document.activeElement === document.body) told.focus({ preventScroll: true });
   } else if (how === 'email') wrong();
   else say(how === 'busy' ? 'Too many tries. Please wait a minute and try again.' : how === 'blocked' ? BLOCKED : AGAIN);
